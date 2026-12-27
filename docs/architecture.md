@@ -1,25 +1,15 @@
-# Architecture
+# Mimari ve Sınırlar
 
-> **Template — filled during bootstrap.** Describe the architecture you *decided on*, not an
-> aspiration. Agents read this file before planning; vague answers here become vague code.
+## Mimari Stil
+Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini takip eder. Kodun iş mantığı (domain), dış dünyadan ve teknik detaylardan (CLI, dosya sistemi, dış servisler) izole edilmiştir.
 
-## System overview
-<!-- 3–6 sentences: what the system is, its architectural style (monolith / modular monolith /
-services / etc.), and the one-line reason for that choice (link the ADR). -->
+### Katmanlar
+1.  **Domain (Alan):** İş kuralları, varlıklar (Entities) ve arayüz tanımları (Interfaces). Hiçbir dış bağımlılığı yoktur.
+2.  **Application (Uygulama):** Kullanım senaryoları (Use Cases) ve uygulama mantığı.
+3.  **Infrastructure (Altyapı):** Dış servis entegrasyonları, dosya sistemi erişimi ve veri tabanı adaptörleri.
+4.  **Interface (Arayüz):** CLI komutları, çıktı formatlayıcılar ve kullanıcı etkileşimi.
 
-## Modules / components and ownership
-<!-- One row per module: single responsibility + the data it owns (conceptual, not table-level). -->
-
-| Module | Single responsibility | Owns |
-|---|---|---|
-| | | |
-
-## Communication rules
-<!-- When is a direct call allowed, when an event/message, when is it forbidden? -->
-
-## Forbidden dependencies (make them testable)
-<!-- Concrete prohibitions an architecture test could assert, e.g.
-"Module A never accesses Module B's internal types or storage — only its public interface." -->
-
-## Deliberately out of scope
-<!-- Conscious non-goals for the current version. -->
+## Bağımlılık Kuralları
+- Bağımlılıklar her zaman içeriye doğrudur: `Interface -> Application -> Domain` ve `Infrastructure -> Application -> Domain`.
+- **Domain** katmanı asla başka bir katmana bağımlı olamaz.
+- Modüller arası sıkı bağlardan (tight coupling) kaçınılmalı, bağımlılıklar arayüzler üzerinden yönetilmelidir.

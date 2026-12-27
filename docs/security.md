@@ -1,20 +1,14 @@
-# Security
+# Güvenlik Kuralları
 
-> **Template — filled during bootstrap.** Baseline rules agents must honor in every plan and review.
+## Hassas Veriler
+- Gizli anahtarlar, şifreler ve API anahtarları asla koda gömülmez.
+- Yerel geliştirme için `.env` dosyası kullanılır ve bu dosya `.gitignore` listesinde yer alır.
+- Üretim ortamında çevre değişkenleri (environment variables) kullanılır.
 
-## Secrets
-- Secrets never enter the repo, specs, prompts, or chat. `.env` is gitignored; provide `.env.example`.
-- Agents never print secret values, even when debugging.
+## Bağımlılıklar
+- Yeni bir kütüphane eklemeden önce güvenlik taraması yapılmalıdır.
+- Sadece aktif olarak bakımı yapılan ve güvenilir kütüphaneler kullanılır.
 
-## Input & output
-<!-- Validation strategy at boundaries; what is escaped/encoded; what never leaks in error messages. -->
-
-## AuthN / AuthZ
-<!-- Who may call what; where authorization is enforced; default-deny statements. -->
-
-## Dependencies
-<!-- Policy for adding new dependencies: who approves, what gets checked (license, maintenance, CVEs). -->
-
-## Review lens
-Security is a mandatory dimension of every independent review (see `prompts/review.md`), not a
-separate afterthought phase.
+## Yetkilendirme
+- İş mantığı katmanında yetki kontrolleri her zaman yapılmalıdır.
+- "En az yetki" prensibi uygulanır.

@@ -1,28 +1,27 @@
-# AGENTS.md — Project Rules
+# AGENTS.md — Proje Kuralları
 
-> **STATUS: NOT CONFIGURED.** This workspace has not been adapted to a project yet.
-> The only correct first action is the bootstrap workflow (`workflows/bootstrap.md`).
-> Until bootstrap completes and rewrites this file, do not write application code.
+> **DURUM: YAPILANDIRILDI.** Bu çalışma alanı bir İK İzin Yönetim Sistemi projesine uyarlanmıştır.
 
-## Operating mode
+## Proje Özeti
+Bu proje, çalışanların izin taleplerini yönetmek, onay süreçlerini takip etmek ve izin bakiyelerini izlemek için tasarlanmış bir İK otomasyon sistemidir. Basitleştirilmiş Temiz Mimari prensiplerini takip eder.
 
-**Mode: unset** — bootstrap sets `lite` or `strict` (`workflows/README.md`); every workflow honors its gates.
-**Approvals: auto** — after the human approves the spec, plan approval and triage follow the independent reviewer's
-recommendation; ship, a Critical finding and a sensitive area stay human; `human` restores four human gates (ANEW-0013).
-**Start work** with `/new-feature` in lite (it chains the segments and asks at each human gate) or with
-`/analyze` in strict (one segment per role). Segment commands always stop (`workflows/segments.md`).
-**Language: unset** — bootstrap sets `chat=<xx> · docs=<xx>`; protocol fields stay English (`docs/conventions.md`).
+## Operasyonel Mod
 
-## Invariant rules (these survive bootstrap — never delete or weaken them)
+**Mod: lite** — bootstrap tarafından ayarlandı; her iş akışı kapılarına saygı duyar.
+**Approvals: auto** — insan spec onayından sonra, plan onayı ve triyaj bağımsız denetçinin önerisini izler; sevkiyat (ship), Kritik bulgular ve hassas alanlar insanda kalır; `human` dört insan kapısını geri getirir (ANEW-0013).
+**Start work** lite modda `/new-feature` ile başlar (segmentleri zincirler ve her insan kapısında durur). Segment komutları her zaman durur (`workflows/segments.md`).
+**Language: chat=tr · docs=tr** — bootstrap tarafından ayarlandı; protokol alanları İngilizce kalır (`docs/conventions.md`).
 
-1. **No spec, no code.** Every piece of work starts as a spec in `specs/active/` (from `specs/TEMPLATE.md`).
-2. **Plan before build.** The plan is approved before any code is written — by a human, or under `Approvals: auto` by the recorded result of an independent plan check.
-3. **The producer never verifies its own work.** Review and QA run in a separate session or a read-only subagent, working from files (diff + spec), never from the builder's chat.
-4. **Evidence over claims.** "Done" requires `scripts/check` green and every acceptance criterion mapped to proof. Never claim completion without showing evidence.
-5. **Tests are protected.** Weakening asserts, deleting or skipping tests to get to green is forbidden — always.
-6. **Proposal rule.** Every question, option, or finding comes with your own recommendation and rationale. Nothing is applied without approval: the human's, or the recorded `auto` decision where the Approvals rule allows it.
-7. **Shipped specs are immutable.** Files under `specs/done/` are never edited.
-8. **Uncertainty is surfaced, not assumed.** On ambiguity or a docs/code conflict: stop and use the matching recovery ramp (`prompts/recovery/`).
+## Invariant rules (bunlar bootstrap sonrası korunur — asla silmeyin veya zayıflatmayın)
+
+1. **Spec yoksa, kod yok.** Her iş, `specs/active/` altında bir spec olarak başlar (`specs/TEMPLATE.md` dosyasından).
+2. **İnşadan önce plan.** Kod yazılmadan önce plan onaylanır — bir insan tarafından veya `Approvals: auto` altında bağımsız bir plan kontrolünün kaydedilmiş sonucuyla.
+3. **Üretici asla kendi işini doğrulamaz.** İnceleme ve QA, inşacının sohbetinden değil, dosyalardan (diff + spec) çalışan ayrı bir oturumda veya salt okunur bir alt temsilcide çalışır.
+4. **İddialar yerine kanıtlar.** "Tamamlandı" durumu için `scripts/check` yeşil olmalı ve her kabul kriteri bir kanıta eşlenmelidir. Kanıt göstermeden tamamlanma iddiasında bulunmayın.
+5. **Testler korunur.** Yeşil sonucu almak için assert'leri zayıflatmak, testleri silmek veya atlamak yasaktır — her zaman.
+6. **Öneri kuralı.** Her soru, seçenek veya bulgu kendi öneriniz ve gerekçenizle gelir. Onay almadan hiçbir şey uygulanmaz: insanın veya Onaylar kuralının izin verdiği durumlarda kaydedilen `auto` kararı.
+7. **Sevk edilen spec'ler sabittir.** `specs/done/` altındaki dosyalar asla düzenlenmez.
+8. **Belirsizlik yüzeye çıkarılır, varsayılmaz.** Belirsizlik veya döküman/kod çelişkisi durumunda: durun ve eşleşen kurtarma rampasını kullanın (`prompts/recovery/`).
 
 ## Where things live
 
