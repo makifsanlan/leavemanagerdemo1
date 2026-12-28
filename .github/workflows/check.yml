@@ -25,6 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install (dev dependencies only)
+        run: npm --prefix cli ci
       # The bootstrap workflow may add toolchain setup steps here (e.g. setup-java, setup-node)
       # to match the commands it writes into scripts/check.conf.
       # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
