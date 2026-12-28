@@ -17,6 +17,9 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 4.  **Reddedildi (Rejected):** Talep yönetici tarafından reddedildi.
 5.  **Tamamlandı (Finalized):** Onaylanan talep sisteme işlendi ve bakiye düşüldü.
 
+## Talep Kuralları
+- Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş talepler yeni talebi engellemez.
+
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
 - **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir.
