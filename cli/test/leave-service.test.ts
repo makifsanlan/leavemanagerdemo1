@@ -129,3 +129,31 @@ test('AC-5: rejecting leaves the balance unchanged', () => {
   service.rejectRequest(request.id, 'mgr-1');
   assert.equal(service.getEmployee('emp-1')!.leaveBalance, 15);
 });
+
+test('AC-6: a request overlapping a pending or completed one is refused', () => {
+  const service = newService();
+  const first = service.createLeaveRequest('emp-1', '2026-06-03', '2026-06-05', 'Diğer');
+  const overlaps = [['2026-06-03', '2026-06-05'], ['2026-06-01', '2026-06-03'], ['2026-06-05', '2026-06-06'], ['2026-06-04', '2026-06-04'], ['2026-06-01', '2026-06-07']];
+  const assertRefused = () => {
+    for (const [start, end] of overlaps) {
+      assert.throws(() => service.createLeaveRequest('emp-1', start, end, 'Diğer'), ValidationError);
+    }
+  };
+  assertRefused();
+  service.approveRequest(first.id, 'mgr-1');
+  assertRefused();
+  assert.equal(service.getAllRequests().length, 1);
+  assert.equal(service.getEmployee('emp-1')!.leaveBalance, 12);
+});
+
+test('AC-6: adjacent days, rejected requests and other employees do not block', () => {
+  const service = newService();
+  const first = service.createLeaveRequest('emp-1', '2026-06-03', '2026-06-05', 'Diğer');
+  service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-02', 'Diğer');
+  service.createLeaveRequest('emp-1', '2026-06-06', '2026-06-06', 'Diğer');
+  service.addEmployee({ id: 'emp-2', name: 'Test', email: 'test@example.com', leaveBalance: 5, managerId: 'mgr-1' });
+  service.createLeaveRequest('emp-2', '2026-06-03', '2026-06-05', 'Diğer');
+  service.rejectRequest(first.id, 'mgr-1');
+  service.createLeaveRequest('emp-1', '2026-06-03', '2026-06-05', 'Diğer');
+  assert.equal(service.getAllRequests().length, 5);
+});

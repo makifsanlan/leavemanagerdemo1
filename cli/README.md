@@ -59,4 +59,5 @@ node cli/dist/leave.cjs balance --employee emp-1
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
   dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
 - Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
+- Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
 - `--manager` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

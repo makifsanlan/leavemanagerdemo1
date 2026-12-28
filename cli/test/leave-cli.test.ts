@@ -55,6 +55,16 @@ test('AC-2: insufficient balance prints an error, exits 1 and stores nothing', t
   assert.equal(existsSync(path.join(dir, '.leave')), false);
 });
 
+test('AC-6: the same request entered twice is refused the second time', t => {
+  const { leave, create } = workspace(t);
+  const id = idIn(create('2026-06-01', '2026-06-03').out);
+  const again = create('2026-06-01', '2026-06-03');
+  assert.equal(again.code, 1);
+  assert.match(again.err, /başka bir izin talebi var/);
+  assert.equal(leave(['request', 'list', '--manager', 'mgr-1']).out.trim().split('\n').length, 1);
+  assert.equal(idIn(again.err), id);
+});
+
 test('AC-5: reject stores the status and the reason', t => {
   const { dir, leave, create } = workspace(t);
   const id = idIn(create('2026-06-01', '2026-06-03').out);

@@ -4,7 +4,8 @@ import {
   InsufficientBalanceError,
   InvalidStateError,
   NotFoundError,
-  UnauthorizedError
+  UnauthorizedError,
+  ValidationError
 } from '../domain/leave.ts';
 import type { Employee, LeaveRequest, LeaveType } from '../domain/leave.ts';
 import type { LeaveData, LeaveRepository } from './leave-repository.ts';
@@ -34,7 +35,9 @@ export class LeaveService {
   ): LeaveRequest {
     const data = this.repository.load();
     const employee = findEmployee(data, employeeId);
-    assertBalance(employee, countLeaveDays(startDate, endDate));
+    const days = countLeaveDays(startDate, endDate);
+    assertNoOverlap(data, employeeId, startDate, endDate);
+    assertBalance(employee, days);
 
     const request: LeaveRequest = {
       id: `leave-${randomUUID()}`,
@@ -98,6 +101,17 @@ function assertBalance(employee: Employee, days: number): void {
   if (employee.leaveBalance < days) {
     throw new InsufficientBalanceError(
       `Yetersiz bakiye! Mevcut bakiye: ${employee.leaveBalance} gün, talep edilen: ${days} gün.`
+    );
+  }
+}
+
+/** Aynı gün iki kez kullanılamaz; reddedilmiş talepler sayılmaz. ISO tarihler metin olarak sıralanır. */
+function assertNoOverlap(data: LeaveData, employeeId: string, startDate: string, endDate: string): void {
+  const other = data.requests.find(r => r.employeeId === employeeId && r.status !== 'Reddedildi'
+    && r.startDate <= endDate && startDate <= r.endDate);
+  if (other) {
+    throw new ValidationError(
+      `Bu tarihlerde başka bir izin talebi var: ${other.id} (${other.startDate} – ${other.endDate}, ${other.status}).`
     );
   }
 }
