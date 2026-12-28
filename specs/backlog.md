@@ -17,3 +17,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 
 - **B-1** — `leave.cjs` yayımlanan `@anewdev/create-anew` paketine giriyor — Source: spec 0001, review round 2 (cli/package.json:11) — Severity: Info
   — Recommendation: `files` içinde `dist` yerine `dist/anew.cjs` — Deferred by: makifsanlan, 2026-12-28, yalnız npm yayımında etkisi var
+
+- **B-2** — CI kırmızı: `check` işi bağımlılıkları kurmuyor; `cli` işindeki ANEW kurulum testleri yapılandırılmamış şablon bekliyor — Source: spec 0001, VERIFY round 2 (.github/workflows/check.yml) — Severity: Low
+  — Recommendation: `check` işine Node kurulumu ve `npm --prefix cli ci` eklenmesi; ANEW testlerinin bu depoda nasıl ele alınacağına karar verilmesi — Deferred by: makifsanlan, 2026-12-28, bootstrap'tan geliyor ve spec 0001 kapsamı dışında
