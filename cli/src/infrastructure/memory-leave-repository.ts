@@ -3,9 +3,11 @@ import type { LeaveData, LeaveRepository } from '../application/leave-repository
 
 export class MemoryLeaveRepository implements LeaveRepository {
   private data: LeaveData;
+  private saved: boolean;
 
-  constructor(data: LeaveData = initialLeaveData()) {
-    this.data = structuredClone(data);
+  constructor(data?: LeaveData) {
+    this.data = structuredClone(data ?? initialLeaveData());
+    this.saved = data !== undefined;
   }
 
   // Kopya verilir: dosya deposundaki gibi, kaydedilmeyen değişiklik görünmez.
@@ -15,5 +17,10 @@ export class MemoryLeaveRepository implements LeaveRepository {
 
   public save(data: LeaveData): void {
     this.data = structuredClone(data);
+    this.saved = true;
+  }
+
+  public hasSavedData(): boolean {
+    return this.saved;
   }
 }

@@ -5,6 +5,7 @@ import {
   InvalidStateError,
   NotFoundError,
   UnauthorizedError,
+  validateEmployee,
   ValidationError
 } from '../domain/leave.ts';
 import type { Employee, LeaveRequest, LeaveType } from '../domain/leave.ts';
@@ -21,6 +22,23 @@ export class LeaveService {
     return this.repository.load().employees.find(e => e.id === id);
   }
 
+  public listEmployees(): Employee[] {
+    return this.repository.load().employees;
+  }
+
+  /** Yeni çalışan ekler; veri yokken eklenen ilk çalışan örnek çalışanın yerine geçer. */
+  public registerEmployee(input: Required<Employee>): Employee {
+    const employee = validateEmployee(input);
+    const data = this.repository.hasSavedData() ? this.repository.load() : { employees: [], requests: [] };
+    if (data.employees.some(e => e.id === employee.id)) {
+      throw new ValidationError(`Bu kimlik zaten kayıtlı: ${employee.id}`);
+    }
+    data.employees.push(employee);
+    this.repository.save(data);
+    return employee;
+  }
+
+  /** Doğrulamadan ekler veya üzerine yazar; yeni kayıt için registerEmployee kullanın. */
   public addEmployee(employee: Employee): void {
     const data = this.repository.load();
     data.employees = [...data.employees.filter(e => e.id !== employee.id), employee];

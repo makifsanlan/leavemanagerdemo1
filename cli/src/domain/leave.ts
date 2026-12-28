@@ -33,6 +33,33 @@ export class InsufficientBalanceError extends LeaveError {}
 export class UnauthorizedError extends LeaveError {}
 export class InvalidStateError extends LeaveError {}
 
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Kayda hazır çalışanı döndürür; geçersiz alanda hata verir. */
+export function validateEmployee(input: Required<Employee>): Required<Employee> {
+  const name = input.name.trim();
+  if (!ID_PATTERN.test(input.id)) {
+    throw new ValidationError(`Geçersiz çalışan kimliği: ${input.id} (yalnız harf, rakam, - ve _).`);
+  }
+  if (!name || /\p{Cc}/u.test(name)) {
+    throw new ValidationError('Geçersiz ad: boş olamaz, satır sonu gibi denetim karakterleri içeremez.');
+  }
+  if (!EMAIL_PATTERN.test(input.email)) {
+    throw new ValidationError(`Geçersiz e-posta: ${input.email}`);
+  }
+  if (!Number.isSafeInteger(input.leaveBalance) || input.leaveBalance < 0) {
+    throw new ValidationError('Geçersiz bakiye: sıfır veya pozitif tam sayı olmalıdır.');
+  }
+  if (!ID_PATTERN.test(input.managerId)) {
+    throw new ValidationError(`Geçersiz yönetici kimliği: ${input.managerId} (yalnız harf, rakam, - ve _).`);
+  }
+  if (input.managerId === input.id) {
+    throw new ValidationError(`Çalışan kendi yöneticisi olamaz: ${input.id}`);
+  }
+  return { ...input, name };
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseDate(value: string): number {

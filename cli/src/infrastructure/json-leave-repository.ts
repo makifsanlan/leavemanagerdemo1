@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
@@ -33,6 +33,10 @@ export class JsonLeaveRepository implements LeaveRepository {
     return data;
   }
 
+  public hasSavedData(): boolean {
+    return existsSync(this.file);
+  }
+
   public save(data: LeaveData): void {
     mkdirSync(path.dirname(this.file), { recursive: true });
     // Yarım kalan bir yazma asıl dosyayı bozmasın diye önce geçici dosyaya yazılır.
@@ -54,7 +58,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isLeaveData(value: unknown): value is LeaveData {
   return isRecord(value)
     && Array.isArray(value.employees)
-    && value.employees.every(e => isRecord(e) && typeof e.id === 'string'
+    && value.employees.every(e => isRecord(e) && typeof e.id === 'string' && typeof e.name === 'string'
+      && (e.managerId === undefined || typeof e.managerId === 'string')
       && typeof e.leaveBalance === 'number' && e.leaveBalance >= 0)
     && Array.isArray(value.requests)
     && value.requests.every(isLeaveRequest);

@@ -9,6 +9,8 @@ export interface LeaveData {
 export interface LeaveRepository {
   load(): LeaveData;
   save(data: LeaveData): void;
+  /** Daha önce veri kaydedildi mi; false iken load örnek veriyi döndürür. */
+  hasSavedData(): boolean;
 }
 
 /** Henüz veri yokken kullanılan örnek başlangıç verisi. */
