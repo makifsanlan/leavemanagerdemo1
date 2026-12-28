@@ -100,3 +100,13 @@ test('AC-6: a pending request without a manager goes to the first assigned manag
   assert.equal(service.updateEmployee('ayse', { managerId }).transferred, 1);
   assert.equal(service.approveRequest(request.id, managerId).status, 'Tamamlandı');
 });
+
+test('AC-1, AC-3, AC-6: all four fields in one update apply together', () => {
+  const { service } = setup();
+  const request = service.createLeaveRequest('ayse', '2026-06-01', '2026-06-01', 'Diğer');
+  const change = { name: 'Ayşe Demir', email: 'yeni@example.com', managerId: 'mgr-2', leaveBalance: 20 };
+  assert.deepEqual(service.updateEmployee('ayse', change, 'Yıllık hak'), { employee: { ...ayse, ...change }, transferred: 1 });
+  assert.deepEqual(service.getEmployee('ayse'), { ...ayse, ...change });
+  assert.deepEqual(service.getPendingRequests('mgr-2').map(r => r.id), [request.id]);
+  assert.deepEqual(service.getBalanceHistory('ayse').map(c => [c.previousBalance, c.newBalance]), [[10, 20]]);
+});
