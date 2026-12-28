@@ -1,6 +1,6 @@
 # Spec 0003 — calisan-yonetimi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -38,21 +38,21 @@ eklenmesini ve listelenmesini sağlar.
 - Kapsam dışı: çalışan güncelleme ve silme, bakiyeyi sonradan değiştirme, yıllık hak ediş, toplu içe aktarma.
 
 ## Acceptance criteria
-- [ ] AC-1 — Geçerli bilgilerle eklenen çalışan kaydedilir ve ayrı komutlarla izin talebi açıp yöneticisinden onay alabilir; bakiyesi başlangıç değerinden düşer.
-- [ ] AC-2 — Kayıtlı bir kimlikle ekleme reddedilir; mevcut çalışanın bakiyesi ve bilgileri değişmez.
-- [ ] AC-3 — Negatif, kesirli veya sayı olmayan bakiye reddedilir ve hiçbir şey kaydedilmez; 0 kabul edilir.
-- [ ] AC-4 — Yöneticisi kendisi olan çalışan reddedilir.
-- [ ] AC-5 — Eksik veya geçersiz kimlik, ad, e-posta ya da yönetici reddedilir ve hiçbir şey kaydedilmez.
-- [ ] AC-6 — `leave employee list` bütün çalışanları kimlik, ad, bakiye ve yöneticiyle gösterir.
-- [ ] AC-7 — Veri dosyası yokken eklenen ilk çalışan örnek `emp-1`'in yerine geçer; veri dosyası varsa mevcut çalışanlar ve talepler korunur.
-- [ ] AC-8 — Veri dosyası yokken mevcut komutlar bugünkü gibi örnek `emp-1` ile çalışır; 0001'in testleri değişmeden geçer.
+- [x] AC-1 — Geçerli bilgilerle eklenen çalışan kaydedilir ve ayrı komutlarla izin talebi açıp yöneticisinden onay alabilir; bakiyesi başlangıç değerinden düşer.
+- [x] AC-2 — Kayıtlı bir kimlikle ekleme reddedilir; mevcut çalışanın bakiyesi ve bilgileri değişmez.
+- [x] AC-3 — Negatif, kesirli veya sayı olmayan bakiye reddedilir ve hiçbir şey kaydedilmez; 0 kabul edilir.
+- [x] AC-4 — Yöneticisi kendisi olan çalışan reddedilir.
+- [x] AC-5 — Eksik veya geçersiz kimlik, ad, e-posta ya da yönetici reddedilir ve hiçbir şey kaydedilmez.
+- [x] AC-6 — `leave employee list` bütün çalışanları kimlik, ad, bakiye ve yöneticiyle gösterir.
+- [x] AC-7 — Veri dosyası yokken eklenen ilk çalışan örnek `emp-1`'in yerine geçer; veri dosyası varsa mevcut çalışanlar ve talepler korunur.
+- [x] AC-8 — Veri dosyası yokken mevcut komutlar bugünkü gibi örnek `emp-1` ile çalışır; 0001'in testleri değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
