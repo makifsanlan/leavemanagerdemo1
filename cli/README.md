@@ -51,6 +51,9 @@ Depo kökünde `npm --prefix cli run build` sonrası:
 ```sh
 node cli/dist/leave.cjs employee add --id emp-2 --name "Ayşe Demir" --email ayse@example.com --balance 14 --manager mgr-1
 node cli/dist/leave.cjs employee list
+node cli/dist/leave.cjs employee update --id emp-2 --manager mgr-2
+node cli/dist/leave.cjs employee update --id emp-2 --balance 20 --reason "Yıllık hak eklendi"
+node cli/dist/leave.cjs employee history --id emp-2
 node cli/dist/leave.cjs request create --employee emp-1 --start 2026-06-01 --end 2026-06-03 --type "Yıllık İzin"
 node cli/dist/leave.cjs request list --manager mgr-1
 node cli/dist/leave.cjs request approve <talep> --manager mgr-1
@@ -63,7 +66,10 @@ node cli/dist/leave.cjs balance --employee emp-1
 - Veri dosyası yokken `employee add` ile eklenen ilk çalışan örnek `emp-1`'in yerine geçer; dosya varsa
   mevcut çalışanlar ve talepler korunur.
 - Kayıtlı bir kimlik yeniden eklenemez; bakiye sıfır veya pozitif tam sayıdır; çalışan kendi yöneticisi
-  olamaz. Çalışan güncelleme ve silme bu sürümde yoktur.
+  olamaz. Çalışan silme bu sürümde yoktur.
+- `employee update` yalnız verilen alanları değiştirir; biri geçersizse hiçbiri uygulanmaz. `--balance` yeni
+  bakiyenin kendisidir ve `--reason` ister; değişiklikler `employee history` ile görülür (zaman UTC).
+- Yönetici değişince bekleyen talepler yeni yöneticiye geçer.
 - Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
 - Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
 - `--manager` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

@@ -6,9 +6,11 @@ import {
   NotFoundError,
   UnauthorizedError,
   validateEmployee,
+  validateEmployeeUpdate,
+  validateReason,
   ValidationError
 } from '../domain/leave.ts';
-import type { Employee, LeaveRequest, LeaveType } from '../domain/leave.ts';
+import type { BalanceChange, Employee, EmployeeUpdate, LeaveRequest, LeaveType } from '../domain/leave.ts';
 import type { LeaveData, LeaveRepository } from './leave-repository.ts';
 
 export class LeaveService {
@@ -36,6 +38,53 @@ export class LeaveService {
     data.employees.push(employee);
     this.repository.save(data);
     return employee;
+  }
+
+  /** Verilen alanları tek yazmada uygular; yönetici değişirse bekleyen talepler yenisine geçer. */
+  public updateEmployee(id: string, input: EmployeeUpdate, reason?: string): { employee: Employee; transferred: number } {
+    const data = this.repository.load();
+    const employee = findEmployee(data, id);
+    const { name, email, managerId, leaveBalance } = validateEmployeeUpdate(id, input);
+
+    if (leaveBalance !== undefined) {
+      if (reason === undefined) throw new ValidationError('Bakiye değişikliği için neden verin.');
+      if (leaveBalance === employee.leaveBalance) {
+        throw new ValidationError(`Bakiye zaten ${leaveBalance} gün.`);
+      }
+      const change: BalanceChange = {
+        employeeId: id,
+        previousBalance: employee.leaveBalance,
+        newBalance: leaveBalance,
+        reason: validateReason(reason),
+        changedAt: new Date().toISOString()
+      };
+      data.balanceChanges = [...(data.balanceChanges ?? []), change];
+      employee.leaveBalance = leaveBalance;
+    } else if (reason !== undefined) {
+      throw new ValidationError('Neden yalnız bakiye değişikliğiyle birlikte verilir.');
+    }
+
+    if (name !== undefined) employee.name = name;
+    if (email !== undefined) employee.email = email;
+    let transferred = 0;
+    if (managerId !== undefined) {
+      employee.managerId = managerId;
+      for (const request of data.requests) {
+        if (request.employeeId === id && request.status === 'Beklemede' && request.managerId !== managerId) {
+          request.managerId = managerId;
+          transferred++;
+        }
+      }
+    }
+    this.repository.save(data);
+    return { employee, transferred };
+  }
+
+  /** Elle yapılan bakiye değişiklikleri, eskiden yeniye. */
+  public getBalanceHistory(id: string): BalanceChange[] {
+    const data = this.repository.load();
+    findEmployee(data, id);
+    return (data.balanceChanges ?? []).filter(c => c.employeeId === id);
   }
 
   /** Doğrulamadan ekler veya üzerine yazar; yeni kayıt için registerEmployee kullanın. */

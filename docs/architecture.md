@@ -22,7 +22,7 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 | Infrastructure | `cli/src/infrastructure/` — JSON dosyası ve bellek içi depo |
 | Interface | `cli/src/leave-cli.ts` — `leave` komutu |
 
-- **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye ve talep durumu tek
-  yazmada birlikte saklanır.
+- **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye, talep durumu ve
+  elle yapılan bakiye değişikliklerinin geçmişi tek yazmada birlikte saklanır.
 - **Bilinen sınırlar:** `--manager` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
   komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.

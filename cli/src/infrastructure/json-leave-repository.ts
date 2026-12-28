@@ -63,7 +63,18 @@ function isLeaveData(value: unknown): value is LeaveData {
       && (e.managerId === undefined || typeof e.managerId === 'string')
       && typeof e.leaveBalance === 'number' && e.leaveBalance >= 0)
     && Array.isArray(value.requests)
-    && value.requests.every(isLeaveRequest);
+    && value.requests.every(isLeaveRequest)
+    && (value.balanceChanges === undefined
+      || (Array.isArray(value.balanceChanges) && value.balanceChanges.every(isBalanceChange)));
+}
+
+function isBalanceChange(value: unknown): boolean {
+  return isRecord(value)
+    && typeof value.employeeId === 'string'
+    && [value.previousBalance, value.newBalance].every(b => typeof b === 'number' && b >= 0)
+    && typeof value.reason === 'string'
+    && typeof value.changedAt === 'string'
+    && !Number.isNaN(Date.parse(value.changedAt));
 }
 
 function isLeaveRequest(value: unknown): boolean {
