@@ -14,3 +14,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
+
+- **B-1** — `leave.cjs` yayımlanan `@anewdev/create-anew` paketine giriyor — Source: spec 0001, review round 2 (cli/package.json:11) — Severity: Info
+  — Recommendation: `files` içinde `dist` yerine `dist/anew.cjs` — Deferred by: makifsanlan, 2026-12-28, yalnız npm yayımında etkisi var

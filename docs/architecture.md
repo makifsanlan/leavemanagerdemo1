@@ -13,3 +13,16 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 - Bağımlılıklar her zaman içeriye doğrudur: `Interface -> Application -> Domain` ve `Infrastructure -> Application -> Domain`.
 - **Domain** katmanı asla başka bir katmana bağımlı olamaz.
 - Modüller arası sıkı bağlardan (tight coupling) kaçınılmalı, bağımlılıklar arayüzler üzerinden yönetilmelidir.
+
+## İzin Modülü (`cli/src/`)
+| Katman | Yer |
+|---|---|
+| Domain | `cli/src/domain/leave.ts` — tipler, hata sınıfları, tarih ve gün kuralları |
+| Application | `cli/src/application/` — `LeaveService` ve `LeaveRepository` arayüzü |
+| Infrastructure | `cli/src/infrastructure/` — JSON dosyası ve bellek içi depo |
+| Interface | `cli/src/leave-cli.ts` — `leave` komutu |
+
+- **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye ve talep durumu tek
+  yazmada birlikte saklanır.
+- **Bilinen sınırlar:** `--manager` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
+  komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.

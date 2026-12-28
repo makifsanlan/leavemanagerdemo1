@@ -24,9 +24,11 @@
     "directory": "cli"
   },
   "scripts": {
-    "build": "esbuild src/anew.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/anew.cjs --banner:js=\"#!/usr/bin/env node\"",
+    "build": "esbuild src/anew.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/anew.cjs --banner:js=\"#!/usr/bin/env node\" && npm run build:leave",
+    "build:leave": "esbuild src/leave-cli.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/leave.cjs --banner:js=\"#!/usr/bin/env node\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck && node --test \"test/*.test.ts\"",
+    "test:leave": "node --import tsx --test \"test/leave*.test.ts\"",
     "prepack": "npm run build",
     "pack": "npm pack"
   },

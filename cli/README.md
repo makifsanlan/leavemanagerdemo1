@@ -43,3 +43,21 @@ Publishing is by hand, one npm version per ANEW release tag (the version in `pac
 `npm login`, `npm run pack`, look into the tarball (`tar -tzf anewdev-create-anew-<v>.tgz`:
 `package/dist/anew.cjs`, `package/README.md`, `package/package.json`), `npm publish` (public by
 `publishConfig`). Then check it from the registry: `npx @anewdev/create-anew@<v> --version`.
+
+## İzin yönetimi: `leave`
+
+Depo kökünde `npm --prefix cli run build` sonrası:
+
+```sh
+node cli/dist/leave.cjs request create --employee emp-1 --start 2026-06-01 --end 2026-06-03 --type "Yıllık İzin"
+node cli/dist/leave.cjs request list --manager mgr-1
+node cli/dist/leave.cjs request approve <talep> --manager mgr-1
+node cli/dist/leave.cjs request reject <talep> --manager mgr-1 --reason "Yoğun dönem"
+node cli/dist/leave.cjs balance --employee emp-1
+```
+
+- İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
+  dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
+- Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
+- Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
+- `--manager` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

@@ -1,0 +1,109 @@
+import * as path from 'node:path';
+import { parseArgs } from 'node:util';
+import { LeaveService } from './application/leave-service.ts';
+import { countLeaveDays, LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, ValidationError } from './domain/leave.ts';
+import type { LeaveRequest } from './domain/leave.ts';
+import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
+
+const HELP = `leave — izin talebi yönetimi
+
+  leave request create --employee <id> --start <YYYY-AA-GG> --end <YYYY-AA-GG> --type <tür>
+  leave request list --manager <id>
+  leave request approve <talep> --manager <id>
+  leave request reject <talep> --manager <id> [--reason <metin>]
+  leave balance --employee <id>
+
+İzin türleri: ${LEAVE_TYPES.join(', ')}
+Veri dosyası: .leave/data.json (LEAVE_DATA_FILE ile değiştirilebilir)`;
+
+type Values = Record<string, string | undefined>;
+
+interface Command {
+  required: string[];
+  optional?: string[];
+  takesRequestId?: boolean;
+  run: (service: LeaveService, values: Values, requestId: string) => string;
+}
+
+function describe(r: LeaveRequest): string {
+  const days = countLeaveDays(r.startDate, r.endDate);
+  return `${r.id} | ${r.employeeId} | ${r.startDate} – ${r.endDate} (${days} gün) | ${r.type} | ${r.status}`;
+}
+
+const COMMANDS: Record<string, Command> = {
+  'request create': {
+    required: ['employee', 'start', 'end', 'type'],
+    run: (service, v) => {
+      const request = service.createLeaveRequest(v.employee!, v.start!, v.end!, parseLeaveType(v.type!));
+      return `İzin talebi oluşturuldu.\n${describe(request)}`;
+    }
+  },
+  'request list': {
+    required: ['manager'],
+    run: (service, v) => {
+      const pending = service.getPendingRequests(v.manager);
+      return pending.length ? pending.map(describe).join('\n') : 'Bekleyen izin talebi bulunamadı.';
+    }
+  },
+  'request approve': {
+    required: ['manager'],
+    takesRequestId: true,
+    run: (service, v, id) => `İzin talebi onaylandı.\n${describe(service.approveRequest(id, v.manager!))}`
+  },
+  'request reject': {
+    required: ['manager'],
+    optional: ['reason'],
+    takesRequestId: true,
+    run: (service, v, id) => `İzin talebi reddedildi.\n${describe(service.rejectRequest(id, v.manager!, v.reason))}`
+  },
+  balance: {
+    required: ['employee'],
+    run: (service, v) => {
+      const employee = service.getEmployee(v.employee!);
+      if (!employee) throw new NotFoundError(`Çalışan bulunamadı: ${v.employee}`);
+      return `${employee.name}: ${employee.leaveBalance} gün`;
+    }
+  }
+};
+
+function execute(argv: string[], dataFile: string): string {
+  const name = argv[0] === 'request' ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+  if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
+
+  const { values, positionals } = parseOptions(argv.slice(name.split(' ').length), command);
+  const missing = command.required.filter(o => !values[o]?.trim());
+  if (missing.length) throw new ValidationError(`Eksik seçenek: ${missing.map(o => `--${o}`).join(', ')}`);
+  if (positionals.length !== (command.takesRequestId ? 1 : 0)) {
+    throw new ValidationError(command.takesRequestId ? 'Tek bir talep kimliği verin.' : `Beklenmeyen değer: ${positionals.join(' ')}`);
+  }
+  return command.run(new LeaveService(new JsonLeaveRepository(dataFile)), values, positionals[0] ?? '');
+}
+
+function parseOptions(args: string[], command: Command): { values: Values; positionals: string[] } {
+  const names = [...command.required, ...(command.optional ?? [])];
+  const options = Object.fromEntries(names.map(n => [n, { type: 'string' as const }]));
+  try {
+    const { values, positionals } = parseArgs({ args, options, allowPositionals: true });
+    return { values, positionals };
+  } catch {
+    throw new ValidationError(`Geçersiz seçenek. Bu komutun seçenekleri: ${names.map(n => `--${n} <değer>`).join(' ')}`);
+  }
+}
+
+function main(argv: string[]): number {
+  if (!argv.length || argv.includes('--help') || argv.includes('-h')) {
+    console.log(HELP);
+    return 0;
+  }
+  try {
+    console.log(execute(argv, process.env.LEAVE_DATA_FILE || path.resolve('.leave', 'data.json')));
+    return 0;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.error(e instanceof LeaveError ? `Hata: ${message}` : `Beklenmeyen hata: ${message}`);
+    return 1;
+  }
+}
+
+process.exitCode = main(process.argv.slice(2));
