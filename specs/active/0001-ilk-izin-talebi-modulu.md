@@ -47,8 +47,8 @@
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (AC-6 eklendi) |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 7 / 1 / 2 (VERIFY turları dahil) |
+| Regressions introduced | 1 (M-1; sevkten önce düzeltildi) |
+| Bugs escaped to production | 0 (sevk anında) |
