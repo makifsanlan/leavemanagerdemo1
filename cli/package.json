@@ -6,8 +6,7 @@
   "type": "module",
   "bin": {
     "create-anew": "dist/anew.cjs",
-    "anew": "dist/anew.cjs",
-    "leave": "dist/leave.cjs"
+    "anew": "dist/anew.cjs"
   },
   "files": [
     "dist",
