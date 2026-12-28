@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ValidationError } from '../src/domain/leave.ts';
 import { LeaveService } from '../src/application/leave-service.ts';
+import { JsonLeaveRepository } from '../src/infrastructure/json-leave-repository.ts';
 import { MemoryLeaveRepository } from '../src/infrastructure/memory-leave-repository.ts';
 
 const valid = { id: 'emp-2', name: 'Ayşe Demir', email: 'ayse@example.com', leaveBalance: 14, managerId: 'mgr-1' };
@@ -61,4 +62,11 @@ test('AC-7: with saved data the sample employee and the requests are kept', () =
   service.registerEmployee(valid);
   assert.deepEqual(service.listEmployees().map(e => e.id), ['emp-1', 'emp-2']);
   assert.deepEqual(service.getAllRequests(), [request]);
+});
+
+test('AC-7: a data file that cannot be inspected is an error, never "no data yet"', () => {
+  // Boş karakterli yol her platformda ENOENT dışında bir erişim hatası üretir.
+  const repository = new JsonLeaveRepository('veri\0.json');
+  assert.throws(() => repository.hasSavedData());
+  assert.throws(() => new LeaveService(repository).registerEmployee(valid));
 });

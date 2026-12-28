@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
@@ -34,7 +34,8 @@ export class JsonLeaveRepository implements LeaveRepository {
   }
 
   public hasSavedData(): boolean {
-    return existsSync(this.file);
+    // existsSync erişim hatasında da false döner; o zaman var olan verinin üzerine yazılırdı.
+    return statSync(this.file, { throwIfNoEntry: false }) !== undefined;
   }
 
   public save(data: LeaveData): void {
