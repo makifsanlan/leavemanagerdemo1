@@ -108,9 +108,10 @@ function parseOptions(args: string[], command: Command): { values: Values; posit
   const names = [...command.required, ...(command.optional ?? [])];
   const options = Object.fromEntries(names.map(n => [n, { type: 'string' as const }]));
   // parseArgs "--balance -5" yazımındaki -5'i seçenek sanar; değeri seçeneğe bağla.
+  const isOption = (arg = '') => arg.startsWith('--') && names.includes(arg.slice(2));
   const joined = args.flatMap((arg, i) => {
-    if (/^-\d/.test(arg) && names.includes(args[i - 1]?.slice(2) ?? '')) return [];
-    return names.includes(arg.slice(2)) && /^-\d/.test(args[i + 1] ?? '') ? [`${arg}=${args[i + 1]}`] : [arg];
+    if (/^-\d/.test(arg) && isOption(args[i - 1])) return [];
+    return isOption(arg) && /^-\d/.test(args[i + 1] ?? '') ? [`${arg}=${args[i + 1]}`] : [arg];
   });
   try {
     const { values, positionals } = parseArgs({ args: joined, options, allowPositionals: true });

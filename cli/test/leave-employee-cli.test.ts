@@ -87,3 +87,14 @@ test('a stored employee without a manager is still listed, one without a name is
   writeFileSync(file, '{"employees":[{"id":"emp-5","name":"Eski","leaveBalance":3,"managerId":5}],"requests":[]}');
   assert.match(leave('employee', 'list').err, /Veri dosyası bozuk/);
 });
+
+test('only a real option takes a negative value; a stray one is refused, not dropped', t => {
+  const { file, leave } = workspace(t);
+  const stray = leave('employee', 'add', '--id', '-5id', '-6', '--name', 'A', '--email', 'a@example.com', '--balance', '1', '--manager', 'mgr-1');
+  assert.equal(stray.code, 1);
+  assert.match(stray.err, /Geçersiz seçenek/);
+  const glued = leave('request', 'reject', 'x', '--manager', 'mgr-1', '--reason', 'xxreason', '-5');
+  assert.equal(glued.code, 1);
+  assert.match(glued.err, /Geçersiz seçenek/);
+  assert.equal(existsSync(file), false);
+});
