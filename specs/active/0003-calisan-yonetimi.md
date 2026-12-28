@@ -57,8 +57,8 @@ eklenmesini ve listelenmesini sağlar.
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 (ikincisi yalnız belge) |
+| Review findings: real / noise / deferred | 4 / 1 / 0 (VERIFY turları dahil) |
+| Regressions introduced | 1 (L-1; sevkten önce düzeltildi) |
+| Bugs escaped to production | 0 (sevk anında) |
