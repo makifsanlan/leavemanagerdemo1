@@ -1,0 +1,118 @@
+import { randomUUID } from 'node:crypto';
+import {
+  countLeaveDays,
+  InsufficientBalanceError,
+  InvalidStateError,
+  NotFoundError,
+  UnauthorizedError
+} from '../domain/leave.ts';
+import type { Employee, LeaveRequest, LeaveType } from '../domain/leave.ts';
+import type { LeaveData, LeaveRepository } from './leave-repository.ts';
+
+export class LeaveService {
+  private readonly repository: LeaveRepository;
+
+  constructor(repository: LeaveRepository) {
+    this.repository = repository;
+  }
+
+  public getEmployee(id: string): Employee | undefined {
+    return this.repository.load().employees.find(e => e.id === id);
+  }
+
+  public addEmployee(employee: Employee): void {
+    const data = this.repository.load();
+    data.employees = [...data.employees.filter(e => e.id !== employee.id), employee];
+    this.repository.save(data);
+  }
+
+  public createLeaveRequest(
+    employeeId: string,
+    startDate: string,
+    endDate: string,
+    type: LeaveType
+  ): LeaveRequest {
+    const data = this.repository.load();
+    const employee = findEmployee(data, employeeId);
+    assertBalance(employee, countLeaveDays(startDate, endDate));
+
+    const request: LeaveRequest = {
+      id: `leave-${randomUUID()}`,
+      employeeId,
+      startDate,
+      endDate,
+      type,
+      status: 'Beklemede',
+      createdAt: new Date().toISOString(),
+      managerId: employee.managerId
+    };
+    data.requests.push(request);
+    this.repository.save(data);
+    return request;
+  }
+
+  public getPendingRequests(managerId?: string): LeaveRequest[] {
+    return this.getAllRequests().filter(
+      r => r.status === 'Beklemede' && (managerId === undefined || r.managerId === managerId)
+    );
+  }
+
+  public getAllRequests(): LeaveRequest[] {
+    return this.repository.load().requests;
+  }
+
+  public approveRequest(requestId: string, managerId: string): LeaveRequest {
+    const data = this.repository.load();
+    const request = findDecidable(data, requestId, managerId, 'onaylanabilir');
+    const employee = findEmployee(data, request.employeeId);
+    const days = countLeaveDays(request.startDate, request.endDate);
+    // Talep açıldıktan sonra başka bir onay bakiyeyi düşürmüş olabilir.
+    assertBalance(employee, days);
+
+    employee.leaveBalance -= days;
+    request.status = 'Tamamlandı';
+    request.updatedAt = new Date().toISOString();
+    this.repository.save(data);
+    return request;
+  }
+
+  public rejectRequest(requestId: string, managerId: string, reason?: string): LeaveRequest {
+    const data = this.repository.load();
+    const request = findDecidable(data, requestId, managerId, 'reddedilebilir');
+
+    request.status = 'Reddedildi';
+    request.rejectionReason = reason;
+    request.updatedAt = new Date().toISOString();
+    this.repository.save(data);
+    return request;
+  }
+}
+
+function findEmployee(data: LeaveData, id: string): Employee {
+  const employee = data.employees.find(e => e.id === id);
+  if (!employee) throw new NotFoundError(`Çalışan bulunamadı: ${id}`);
+  return employee;
+}
+
+function assertBalance(employee: Employee, days: number): void {
+  if (employee.leaveBalance < days) {
+    throw new InsufficientBalanceError(
+      `Yetersiz bakiye! Mevcut bakiye: ${employee.leaveBalance} gün, talep edilen: ${days} gün.`
+    );
+  }
+}
+
+/** Talebi yalnız atanmış yöneticisi, yalnız beklemedeyken karara bağlayabilir. */
+function findDecidable(data: LeaveData, requestId: string, managerId: string, action: string): LeaveRequest {
+  const request = data.requests.find(r => r.id === requestId);
+  if (!request) throw new NotFoundError(`İzin talebi bulunamadı: ${requestId}`);
+  if (request.managerId === undefined || request.managerId !== managerId) {
+    throw new UnauthorizedError(`Yetkisiz işlem: ${managerId} bu talebin yöneticisi değil.`);
+  }
+  if (request.status !== 'Beklemede') {
+    throw new InvalidStateError(
+      `Sadece 'Beklemede' durumundaki talepler ${action}. Mevcut durum: ${request.status}`
+    );
+  }
+  return request;
+}
