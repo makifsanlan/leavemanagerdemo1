@@ -2,11 +2,13 @@ import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { LeaveService } from './application/leave-service.ts';
 import { countLeaveDays, LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, ValidationError } from './domain/leave.ts';
-import type { LeaveRequest } from './domain/leave.ts';
+import type { Employee, LeaveRequest } from './domain/leave.ts';
 import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
 
 const HELP = `leave — izin talebi yönetimi
 
+  leave employee add --id <id> --name <ad> --email <e-posta> --balance <gün> --manager <id>
+  leave employee list
   leave request create --employee <id> --start <YYYY-AA-GG> --end <YYYY-AA-GG> --type <tür>
   leave request list --manager <id>
   leave request approve <talep> --manager <id>
@@ -30,7 +32,29 @@ function describe(r: LeaveRequest): string {
   return `${r.id} | ${r.employeeId} | ${r.startDate} – ${r.endDate} (${days} gün) | ${r.type} | ${r.status}`;
 }
 
+function describeEmployee(e: Employee): string {
+  return `${e.id} | ${e.name} | ${e.leaveBalance} gün | yönetici: ${e.managerId ?? '—'}`;
+}
+
 const COMMANDS: Record<string, Command> = {
+  'employee add': {
+    required: ['id', 'name', 'email', 'balance', 'manager'],
+    run: (service, v) => {
+      const employee = service.registerEmployee({
+        id: v.id!,
+        name: v.name!,
+        email: v.email!,
+        // Number('1e2') ve Number('0x10') da sayı verir; yalnız rakam kabul edilir.
+        leaveBalance: /^\d+$/.test(v.balance!) ? Number(v.balance) : NaN,
+        managerId: v.manager!
+      });
+      return `Çalışan eklendi.\n${describeEmployee(employee)}`;
+    }
+  },
+  'employee list': {
+    required: [],
+    run: service => service.listEmployees().map(describeEmployee).join('\n') || 'Kayıtlı çalışan bulunamadı.'
+  },
   'request create': {
     required: ['employee', 'start', 'end', 'type'],
     run: (service, v) => {
@@ -67,7 +91,7 @@ const COMMANDS: Record<string, Command> = {
 };
 
 function execute(argv: string[], dataFile: string): string {
-  const name = argv[0] === 'request' ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const name = argv[0] === 'request' || argv[0] === 'employee' ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 
@@ -83,8 +107,14 @@ function execute(argv: string[], dataFile: string): string {
 function parseOptions(args: string[], command: Command): { values: Values; positionals: string[] } {
   const names = [...command.required, ...(command.optional ?? [])];
   const options = Object.fromEntries(names.map(n => [n, { type: 'string' as const }]));
+  // parseArgs "--balance -5" yazımındaki -5'i seçenek sanar; değeri seçeneğe bağla.
+  const isOption = (arg = '') => arg.startsWith('--') && names.includes(arg.slice(2));
+  const joined = args.flatMap((arg, i) => {
+    if (/^-\d/.test(arg) && isOption(args[i - 1])) return [];
+    return isOption(arg) && /^-\d/.test(args[i + 1] ?? '') ? [`${arg}=${args[i + 1]}`] : [arg];
+  });
   try {
-    const { values, positionals } = parseArgs({ args, options, allowPositionals: true });
+    const { values, positionals } = parseArgs({ args: joined, options, allowPositionals: true });
     return { values, positionals };
   } catch {
     throw new ValidationError(`Geçersiz seçenek. Bu komutun seçenekleri: ${names.map(n => `--${n} <değer>`).join(' ')}`);

@@ -49,6 +49,8 @@ Publishing is by hand, one npm version per ANEW release tag (the version in `pac
 Depo kökünde `npm --prefix cli run build` sonrası:
 
 ```sh
+node cli/dist/leave.cjs employee add --id emp-2 --name "Ayşe Demir" --email ayse@example.com --balance 14 --manager mgr-1
+node cli/dist/leave.cjs employee list
 node cli/dist/leave.cjs request create --employee emp-1 --start 2026-06-01 --end 2026-06-03 --type "Yıllık İzin"
 node cli/dist/leave.cjs request list --manager mgr-1
 node cli/dist/leave.cjs request approve <talep> --manager mgr-1
@@ -58,6 +60,10 @@ node cli/dist/leave.cjs balance --employee emp-1
 
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
   dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
+- Veri dosyası yokken `employee add` ile eklenen ilk çalışan örnek `emp-1`'in yerine geçer; dosya varsa
+  mevcut çalışanlar ve talepler korunur.
+- Kayıtlı bir kimlik yeniden eklenemez; bakiye sıfır veya pozitif tam sayıdır; çalışan kendi yöneticisi
+  olamaz. Çalışan güncelleme ve silme bu sürümde yoktur.
 - Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
 - Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
 - `--manager` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

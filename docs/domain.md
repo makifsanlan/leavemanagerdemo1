@@ -20,6 +20,11 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 ## Talep Kuralları
 - Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş talepler yeni talebi engellemez.
 
+## Çalışan Kuralları
+- Çalışan kimliği tekildir; kayıtlı bir kimlik yeniden eklenemez.
+- Başlangıç bakiyesi sıfır veya pozitif tam sayıdır.
+- Her yeni çalışanın bir yöneticisi vardır ve çalışan kendi yöneticisi olamaz.
+
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
 - **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir.
