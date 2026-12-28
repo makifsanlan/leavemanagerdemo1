@@ -14,6 +14,7 @@
 - Yöneticiler bekleyen izin taleplerini listeleyebilmeli ve onaylayıp reddedebilmelidir.
 - Onaylanan izin talepleri çalışanın izin bakiyesinden düşülmeli ve durumu "Tamamlandı" olmalıdır.
 - Negatif bakiye ile izin talebi oluşturulması engellenmelidir.
+- Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep engellenmelidir.
 
 ## User experience
 - Flow: Kullanıcı CLI veya komut satırı arayüzü üzerinden `leave request create` komutu ile talep oluşturur, yönetici `leave request approve` ile onaylar.
@@ -34,6 +35,7 @@
 - [ ] AC-3 — Yönetici bekleyen talepleri listeleyebilsin ve bir talebi onaylayabilsin.
 - [ ] AC-4 — Onaylanan taleplerin bakiyeden düşüldüğü ve durumunun "Tamamlandı" olduğu doğrulansın.
 - [ ] AC-5 — Yönetici bir talebi reddedebilsin ve durumunun "Reddedildi" olduğu doğrulansın.
+- [ ] AC-6 — Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş talepler yeni talebi engellemez. (inceleme turu 1, M-2)
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
