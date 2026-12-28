@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
-import { LeaveError } from '../domain/leave.ts';
+import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError } from '../domain/leave.ts';
 
 export class DataFileError extends LeaveError {}
 
@@ -57,6 +57,24 @@ function isLeaveData(value: unknown): value is LeaveData {
     && value.employees.every(e => isRecord(e) && typeof e.id === 'string'
       && typeof e.leaveBalance === 'number' && e.leaveBalance >= 0)
     && Array.isArray(value.requests)
-    && value.requests.every(r => isRecord(r)
-      && [r.id, r.employeeId, r.startDate, r.endDate, r.type, r.status].every(f => typeof f === 'string'));
+    && value.requests.every(isLeaveRequest);
+}
+
+function isLeaveRequest(value: unknown): boolean {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.employeeId === 'string'
+    && LEAVE_TYPES.some(t => t === value.type)
+    && LEAVE_STATUSES.some(s => s === value.status)
+    && isDateRange(value.startDate, value.endDate);
+}
+
+function isDateRange(start: unknown, end: unknown): boolean {
+  if (typeof start !== 'string' || typeof end !== 'string') return false;
+  try {
+    countLeaveDays(start, end);
+    return true;
+  } catch {
+    return false;
+  }
 }

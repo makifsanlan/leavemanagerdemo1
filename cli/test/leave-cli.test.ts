@@ -90,6 +90,22 @@ test('wrong usage is explained and exits 1', t => {
   }
 });
 
+test('a stored request with an invalid date, type or status is reported and never overwritten', t => {
+  const { dir, leave, create } = workspace(t);
+  const id = idIn(create('2026-06-01', '2026-06-03').out);
+  const file = path.join(dir, '.leave', 'data.json');
+  const valid = readFileSync(file, 'utf8');
+  for (const [from, to] of [['2026-06-01', 'bad'], ['2026-06-03', '2026-05-01'], ['Yıllık İzin', 'Tatil'], ['Beklemede', 'Belirsiz']]) {
+    const text = valid.replace(from, to);
+    assert.notEqual(text, valid);
+    writeFileSync(file, text);
+    const r = leave(['request', 'reject', id, '--manager', 'mgr-1']);
+    assert.equal(r.code, 1);
+    assert.match(r.err, /Veri dosyası bozuk/);
+    assert.equal(readFileSync(file, 'utf8'), text);
+  }
+});
+
 test('LEAVE_DATA_FILE is used, and a corrupt file is reported and left as it is', t => {
   const { dir, leave } = workspace(t);
   const file = path.join(dir, 'data', 'x.json');

@@ -1,4 +1,5 @@
-export type LeaveStatus = 'Taslak' | 'Beklemede' | 'Onaylandı' | 'Reddedildi' | 'Tamamlandı';
+export const LEAVE_STATUSES = ['Taslak', 'Beklemede', 'Onaylandı', 'Reddedildi', 'Tamamlandı'] as const;
+export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
 
 export const LEAVE_TYPES = ['Yıllık İzin', 'Hastalık İzni', 'Mazeret İzni', 'Diğer'] as const;
 export type LeaveType = (typeof LEAVE_TYPES)[number];
