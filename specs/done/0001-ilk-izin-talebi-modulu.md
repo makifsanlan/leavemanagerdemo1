@@ -1,6 +1,6 @@
 # Spec 0001 — ilk-izin-talebi-modulu
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -30,19 +30,19 @@
 - Çoklu yönetici onay zinciri bu sürümde yoktur.
 
 ## Acceptance criteria
-- [ ] AC-1 — Çalışan geçerli tarih aralığı ve yeterli bakiye ile izin talebi oluşturabilsin ve talep "Beklemede" durumuna geçsin.
-- [ ] AC-2 — Yetersiz bakiye durumunda talep oluşturma işlemi hata versin ve reddedilsin.
-- [ ] AC-3 — Yönetici bekleyen talepleri listeleyebilsin ve bir talebi onaylayabilsin.
-- [ ] AC-4 — Onaylanan taleplerin bakiyeden düşüldüğü ve durumunun "Tamamlandı" olduğu doğrulansın.
-- [ ] AC-5 — Yönetici bir talebi reddedebilsin ve durumunun "Reddedildi" olduğu doğrulansın.
-- [ ] AC-6 — Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş talepler yeni talebi engellemez. (inceleme turu 1, M-2)
+- [x] AC-1 — Çalışan geçerli tarih aralığı ve yeterli bakiye ile izin talebi oluşturabilsin ve talep "Beklemede" durumuna geçsin.
+- [x] AC-2 — Yetersiz bakiye durumunda talep oluşturma işlemi hata versin ve reddedilsin.
+- [x] AC-3 — Yönetici bekleyen talepleri listeleyebilsin ve bir talebi onaylayabilsin.
+- [x] AC-4 — Onaylanan taleplerin bakiyeden düşüldüğü ve durumunun "Tamamlandı" olduğu doğrulansın.
+- [x] AC-5 — Yönetici bir talebi reddedebilsin ve durumunun "Reddedildi" olduğu doğrulansın.
+- [x] AC-6 — Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş talepler yeni talebi engellemez. (inceleme turu 1, M-2)
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
