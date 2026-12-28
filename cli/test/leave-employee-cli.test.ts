@@ -84,4 +84,6 @@ test('a stored employee without a manager is still listed, one without a name is
   assert.equal(leave('employee', 'list').out, 'emp-5 | Eski | 3 gün | yönetici: —');
   writeFileSync(file, '{"employees":[{"id":"emp-5","leaveBalance":3}],"requests":[]}');
   assert.match(leave('employee', 'list').err, /Veri dosyası bozuk/);
+  writeFileSync(file, '{"employees":[{"id":"emp-5","name":"Eski","leaveBalance":3,"managerId":5}],"requests":[]}');
+  assert.match(leave('employee', 'list').err, /Veri dosyası bozuk/);
 });
