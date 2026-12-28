@@ -63,7 +63,7 @@ const newService = () => new LeaveService(new MemoryLeaveRepository());
 
 test('AC-1: invalid, non-existent and reversed dates are rejected and nothing is stored', () => {
   const service = newService();
-  for (const [start, end] of [['abc', '2026-06-01'], ['2026-02-30', '2026-03-01'], ['2026-06-10', '2026-06-01']]) {
+  for (const [start, end] of [['abc', '2026-06-01'], ['2026-02-30', '2026-03-01'], ['2026-02-25', '2026-02-30'], ['2026-06-10', '2026-06-01']]) {
     assert.throws(() => service.createLeaveRequest('emp-1', start, end, 'Diğer'), ValidationError);
   }
   assert.equal(service.getAllRequests().length, 0);

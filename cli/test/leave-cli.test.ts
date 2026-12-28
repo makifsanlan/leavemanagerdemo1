@@ -110,7 +110,7 @@ test('LEAVE_DATA_FILE is used, and a corrupt file is reported and left as it is'
   const { dir, leave } = workspace(t);
   const file = path.join(dir, 'data', 'x.json');
   mkdirSync(path.dirname(file));
-  for (const text of ['{ bozuk', '{"employees":[{"id":"emp-1","leaveBalance":null}],"requests":[]}']) {
+  for (const text of ['{ bozuk', '{"employees":[{"id":"emp-1","leaveBalance":null}],"requests":[]}', '{"employees":[{"id":"emp-1","leaveBalance":-5}],"requests":[]}']) {
     writeFileSync(file, text);
     const r = leave(['request', 'create', '--employee', 'emp-1', '--start', '2026-06-01', '--end', '2026-06-01', '--type', 'Diğer'], { LEAVE_DATA_FILE: file });
     assert.equal(r.code, 1);
