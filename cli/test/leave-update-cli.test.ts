@@ -81,6 +81,21 @@ test('AC-6, AC-8: data written by the previous version is kept, a new manager ta
   assert.equal(leave('employee', 'update', '--id', 'eski', '--name', 'Eski Ad').out, 'Çalışan güncellendi.\neski | Eski Ad | 3 gün | yönetici: —');
 });
 
+test('a balance that is not finite is a corrupt file, never overwritten', t => {
+  const { file, leave } = workspace(t);
+  const change = { employeeId: 'ayse', previousBalance: 77, newBalance: 88, reason: 'x', changedAt: '2026-05-01T00:00:00.000Z' };
+  const valid = JSON.stringify({ ...PREVIOUS, balanceChanges: [change] });
+  for (const value of ['"leaveBalance":10', '"previousBalance":77', '"newBalance":88']) {
+    const text = valid.replace(value, value.replace(/\d+$/, '1e999'));
+    assert.notEqual(text, valid);
+    writeFileSync(file, text);
+    const r = leave('employee', 'update', '--id', 'ayse', '--balance', '20', '--reason', 'Düzeltme');
+    assert.equal(r.code, 1);
+    assert.match(r.err, /Veri dosyası bozuk/);
+    assert.equal(readFileSync(file, 'utf8'), text);
+  }
+});
+
 test('a corrupt balance history is reported and never overwritten', t => {
   const { file, leave } = workspace(t);
   const good = { employeeId: 'ayse', previousBalance: 1, newBalance: 2, reason: 'x', changedAt: '2026-05-01T00:00:00.000Z' };

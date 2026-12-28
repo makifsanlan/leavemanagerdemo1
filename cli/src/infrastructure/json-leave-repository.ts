@@ -56,12 +56,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+// JSON'daki 1e999 Infinity olarak okunur ve null olarak yazılır; dosyayı bozmasın diye reddedilir.
+function isBalance(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 function isLeaveData(value: unknown): value is LeaveData {
   return isRecord(value)
     && Array.isArray(value.employees)
     && value.employees.every(e => isRecord(e) && typeof e.id === 'string' && typeof e.name === 'string'
       && (e.managerId === undefined || typeof e.managerId === 'string')
-      && typeof e.leaveBalance === 'number' && e.leaveBalance >= 0)
+      && isBalance(e.leaveBalance))
     && Array.isArray(value.requests)
     && value.requests.every(isLeaveRequest)
     && (value.balanceChanges === undefined
@@ -71,7 +76,8 @@ function isLeaveData(value: unknown): value is LeaveData {
 function isBalanceChange(value: unknown): boolean {
   return isRecord(value)
     && typeof value.employeeId === 'string'
-    && [value.previousBalance, value.newBalance].every(b => typeof b === 'number' && b >= 0)
+    && isBalance(value.previousBalance)
+    && isBalance(value.newBalance)
     && typeof value.reason === 'string'
     && typeof value.changedAt === 'string'
     && !Number.isNaN(Date.parse(value.changedAt));
