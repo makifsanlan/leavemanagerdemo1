@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { LeaveService } from './application/leave-service.ts';
-import { countLeaveDays, LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, ValidationError } from './domain/leave.ts';
-import type { Employee, LeaveRequest } from './domain/leave.ts';
+import { LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
+import type { Employee, Holiday, LeaveRequest } from './domain/leave.ts';
 import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
 
 const HELP = `leave — izin talebi yönetimi
@@ -17,6 +17,9 @@ const HELP = `leave — izin talebi yönetimi
   leave request reject <talep> --manager <id> [--reason <metin>]
   leave request cancel <talep> --employee <id>
   leave request history --employee <id>
+  leave holiday add --date <YYYY-AA-GG> --name <ad>
+  leave holiday list --year <YYYY>
+  leave holiday remove --date <YYYY-AA-GG>
   leave balance --employee <id>
 
 İzin türleri: ${LEAVE_TYPES.join(', ')}
@@ -31,10 +34,14 @@ interface Command {
   run: (service: LeaveService, values: Values, requestId: string) => string;
 }
 
-function describe(r: LeaveRequest): string {
-  const days = countLeaveDays(r.startDate, r.endDate);
-  return `${r.id} | ${r.employeeId} | ${r.startDate} – ${r.endDate} (${days} gün) | ${r.type} | ${r.status}`;
+function describe(service: LeaveService, ...requests: LeaveRequest[]): string {
+  const holidays = service.getAddedHolidays();
+  return requests.map(r =>
+    `${r.id} | ${r.employeeId} | ${r.startDate} – ${r.endDate} (${requestDays(r, holidays)} gün) | ${r.type} | ${r.status}`
+  ).join('\n');
 }
+
+const describeHoliday = (h: Holiday): string => `${h.date} | ${h.name}`;
 
 function describeEmployee(e: Employee): string {
   return `${e.id} | ${e.name} | ${e.leaveBalance} gün | yönetici: ${e.managerId ?? '—'}`;
@@ -85,35 +92,46 @@ const COMMANDS: Record<string, Command> = {
     required: ['employee', 'start', 'end', 'type'],
     run: (service, v) => {
       const request = service.createLeaveRequest(v.employee!, v.start!, v.end!, parseLeaveType(v.type!));
-      return `İzin talebi oluşturuldu.\n${describe(request)}`;
+      return `İzin talebi oluşturuldu.\n${describe(service, request)}`;
     }
   },
   'request list': {
     required: ['manager'],
     run: (service, v) => {
-      const pending = service.getPendingRequests(v.manager);
-      return pending.length ? pending.map(describe).join('\n') : 'Bekleyen izin talebi bulunamadı.';
+      return describe(service, ...service.getPendingRequests(v.manager)) || 'Bekleyen izin talebi bulunamadı.';
     }
   },
   'request approve': {
     required: ['manager'],
     takesRequestId: true,
-    run: (service, v, id) => `İzin talebi onaylandı.\n${describe(service.approveRequest(id, v.manager!))}`
+    run: (service, v, id) => `İzin talebi onaylandı.\n${describe(service, service.approveRequest(id, v.manager!))}`
   },
   'request reject': {
     required: ['manager'],
     optional: ['reason'],
     takesRequestId: true,
-    run: (service, v, id) => `İzin talebi reddedildi.\n${describe(service.rejectRequest(id, v.manager!, v.reason))}`
+    run: (service, v, id) => `İzin talebi reddedildi.\n${describe(service, service.rejectRequest(id, v.manager!, v.reason))}`
   },
   'request cancel': {
     required: ['employee'],
     takesRequestId: true,
-    run: (service, v, id) => `İzin talebi iptal edildi.\n${describe(service.cancelRequest(id, v.employee!))}`
+    run: (service, v, id) => `İzin talebi iptal edildi.\n${describe(service, service.cancelRequest(id, v.employee!))}`
   },
   'request history': {
     required: ['employee'],
-    run: (service, v) => service.getEmployeeRequests(v.employee!).map(describe).join('\n') || 'İzin talebi bulunamadı.'
+    run: (service, v) => describe(service, ...service.getEmployeeRequests(v.employee!)) || 'İzin talebi bulunamadı.'
+  },
+  'holiday add': {
+    required: ['date', 'name'],
+    run: (service, v) => `Tatil eklendi.\n${describeHoliday(service.addHoliday(v.date!, v.name!))}`
+  },
+  'holiday list': {
+    required: ['year'],
+    run: (service, v) => service.listHolidays(v.year!).map(describeHoliday).join('\n')
+  },
+  'holiday remove': {
+    required: ['date'],
+    run: (service, v) => `Tatil silindi.\n${describeHoliday(service.removeHoliday(v.date!))}`
   },
   balance: {
     required: ['employee'],
@@ -126,7 +144,7 @@ const COMMANDS: Record<string, Command> = {
 };
 
 function execute(argv: string[], dataFile: string): string {
-  const name = argv[0] === 'request' || argv[0] === 'employee' ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const name = ['request', 'employee', 'holiday'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 

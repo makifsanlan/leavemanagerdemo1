@@ -49,7 +49,7 @@ test('AC-1, AC-3, AC-4: create, list, approve and balance across processes', t =
 
 test('AC-2: insufficient balance prints an error, exits 1 and stores nothing', t => {
   const { dir, create } = workspace(t);
-  const r = create('2026-06-01', '2026-06-20');
+  const r = create('2026-06-01', '2026-06-26');
   assert.equal(r.code, 1);
   assert.match(r.err, /Yetersiz bakiye/);
   assert.equal(existsSync(path.join(dir, '.leave')), false);

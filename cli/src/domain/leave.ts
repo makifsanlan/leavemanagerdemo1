@@ -15,6 +15,7 @@ export interface LeaveRequest {
   updatedAt?: string;
   managerId?: string;
   rejectionReason?: string;
+  days?: number; // onayda bakiyeden düşülen iş günü; 0007'den önce onaylananlarda yoktur
 }
 
 export interface Employee {
@@ -115,6 +116,67 @@ export function countLeaveDays(startDate: string, endDate: string): number {
     throw new ValidationError(`Bitiş tarihi (${endDate}) başlangıç tarihinden (${startDate}) önce olamaz.`);
   }
   return (end - start) / DAY_MS + 1;
+}
+
+/** Tarihi değişen veya iş yerine özel, komutla eklenen tatil. */
+export interface Holiday {
+  date: string; // ISO tarih formatı (YYYY-MM-DD)
+  name: string;
+}
+
+const FIXED_HOLIDAYS: Record<string, string> = {
+  '01-01': 'Yılbaşı',
+  '04-23': 'Ulusal Egemenlik ve Çocuk Bayramı',
+  '05-01': 'Emek ve Dayanışma Günü',
+  '05-19': 'Atatürk’ü Anma, Gençlik ve Spor Bayramı',
+  '07-15': 'Demokrasi ve Milli Birlik Günü',
+  '08-30': 'Zafer Bayramı',
+  '10-29': 'Cumhuriyet Bayramı'
+};
+
+/** Sabit tatilse adı. */
+export function fixedHolidayName(date: string): string | undefined {
+  return FIXED_HOLIDAYS[date.slice(5)];
+}
+
+export function fixedHolidays(year: string): Holiday[] {
+  if (!/^\d{4}$/.test(year)) throw new ValidationError(`Geçersiz yıl: ${year} (beklenen biçim: YYYY).`);
+  return Object.entries(FIXED_HOLIDAYS).map(([day, name]) => ({ date: `${year}-${day}`, name }));
+}
+
+export function assertDate(date: string): void {
+  parseDate(date);
+}
+
+/** Kayda hazır tatili döndürür; geçersiz alanda hata verir. */
+export function validateHoliday(input: Holiday): Holiday {
+  assertDate(input.date);
+  if (!isLine(input.name)) {
+    throw new ValidationError('Geçersiz tatil adı: boş olamaz, satır sonu gibi denetim karakterleri içeremez.');
+  }
+  return { date: input.date, name: input.name.trim() };
+}
+
+/** Cumartesi, pazar, sabit ve eklenmiş tatiller dışındaki günler; başlangıç ve bitiş dahil. */
+export function countWorkingDays(startDate: string, endDate: string, holidays: Holiday[]): number {
+  const start = parseDate(startDate);
+  const length = countLeaveDays(startDate, endDate);
+  const added = new Set(holidays.map(h => h.date));
+  let days = 0;
+  for (let i = 0; i < length; i++) {
+    const day = new Date(start + i * DAY_MS);
+    if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
+    const date = day.toISOString().slice(0, 10);
+    if (fixedHolidayName(date) === undefined && !added.has(date)) days++;
+  }
+  return days;
+}
+
+/** Talebin gün sayısı: onaylanmışsa bakiyeden düşülen, değilse bugünkü tatil listesine göre iş günü. */
+export function requestDays(request: LeaveRequest, holidays: Holiday[]): number {
+  if (request.status !== 'Tamamlandı') return countWorkingDays(request.startDate, request.endDate, holidays);
+  // 0007'den önce takvim günü düşülüyordu.
+  return request.days ?? countLeaveDays(request.startDate, request.endDate);
 }
 
 export function parseLeaveType(value: string): LeaveType {

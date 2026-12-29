@@ -19,7 +19,7 @@ test('AC-2: creating leave request with insufficient balance throws error and is
   const service = new LeaveService(new MemoryLeaveRepository());
   // emp-1 has 15 days balance. Request 20 days.
   assert.throws(() => {
-    service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-20', 'Yıllık İzin');
+    service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-26', 'Yıllık İzin');
   }, /Yetersiz bakiye/);
 });
 
@@ -79,8 +79,8 @@ test('AC-1: requests created back to back get distinct ids and are both kept', (
 
 test('AC-2: the whole balance can be used, one day more cannot', () => {
   const service = newService();
-  assert.throws(() => service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-16', 'Diğer'), InsufficientBalanceError);
-  const request = service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-15', 'Diğer');
+  assert.throws(() => service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-22', 'Diğer'), InsufficientBalanceError);
+  const request = service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-19', 'Diğer');
   service.approveRequest(request.id, 'mgr-1');
   assert.equal(service.getEmployee('emp-1')!.leaveBalance, 0);
 });
@@ -115,8 +115,8 @@ test('AC-4: a decided request cannot be decided again, so the balance drops once
 
 test('AC-4: approval rechecks the balance, so two pending requests cannot make it negative', () => {
   const service = newService();
-  const a = service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-10', 'Diğer');
-  const b = service.createLeaveRequest('emp-1', '2026-07-01', '2026-07-10', 'Diğer');
+  const a = service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-12', 'Diğer');
+  const b = service.createLeaveRequest('emp-1', '2026-07-01', '2026-07-14', 'Diğer');
   service.approveRequest(a.id, 'mgr-1');
   assert.throws(() => service.approveRequest(b.id, 'mgr-1'), InsufficientBalanceError);
   assert.equal(service.getEmployee('emp-1')!.leaveBalance, 5);
@@ -150,7 +150,7 @@ test('AC-6: adjacent days, rejected requests and other employees do not block', 
   const service = newService();
   const first = service.createLeaveRequest('emp-1', '2026-06-03', '2026-06-05', 'Diğer');
   service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-02', 'Diğer');
-  service.createLeaveRequest('emp-1', '2026-06-06', '2026-06-06', 'Diğer');
+  service.createLeaveRequest('emp-1', '2026-06-06', '2026-06-08', 'Diğer');
   service.addEmployee({ id: 'emp-2', name: 'Test', email: 'test@example.com', leaveBalance: 5, managerId: 'mgr-1' });
   service.createLeaveRequest('emp-2', '2026-06-03', '2026-06-05', 'Diğer');
   service.rejectRequest(first.id, 'mgr-1');

@@ -61,12 +61,16 @@ node cli/dist/leave.cjs request reject <talep> --manager mgr-1 --reason "Yoğun 
 node cli/dist/leave.cjs request history --employee emp-1
 node cli/dist/leave.cjs request cancel <talep> --employee emp-1
 node cli/dist/leave.cjs balance --employee emp-1
+node cli/dist/leave.cjs holiday add --date 2026-05-27 --name "Kurban Bayramı"
+node cli/dist/leave.cjs holiday list --year 2026
+node cli/dist/leave.cjs holiday remove --date 2026-05-27
 ```
 
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
   dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
 - Veri dosyasını elle düzenlerseniz BOM'suz UTF-8 olarak kaydedin; başka kodlamadaki dosya reddedilir ve
   değiştirilmez.
+- Veri dosyası yokken ilk komut `holiday add` ise örnek `emp-1` kaydedilmez; önce çalışan ekleyin.
 - Veri dosyası yokken `employee add` ile eklenen ilk çalışan örnek `emp-1`'in yerine geçer; dosya varsa
   mevcut çalışanlar ve talepler korunur.
 - Kayıtlı bir kimlik yeniden eklenemez; bakiye sıfır veya pozitif tam sayıdır; çalışan kendi yöneticisi
@@ -74,7 +78,13 @@ node cli/dist/leave.cjs balance --employee emp-1
 - `employee update` yalnız verilen alanları değiştirir; biri geçersizse hiçbiri uygulanmaz. `--balance` yeni
   bakiyenin kendisidir ve `--reason` ister; değişiklikler `employee history` ile görülür (zaman UTC).
 - Yönetici değişince bekleyen talepler yeni yöneticiye geçer.
-- Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
+- Yalnız iş günleri sayılır: cumartesi, pazar ve tatiller bakiyeden düşmez. Kural bütün izin türlerinde aynıdır;
+  içinde iş günü olmayan talep açılamaz. Yarım gün tatiller tam iş günü sayılır.
+- Tarihi sabit ulusal tatiller hazırdır. Dini bayramları her yıl `holiday add` ile girin; girilmeyen bayram iş
+  günü sayılır.
+- Bekleyen talep onaylandığı andaki tatil listesine göre hesaplanır. Onaylanmış talebin günü ve bakiyeler sonradan
+  değişmez; önceki sürümde onaylananlar düşülen takvim günüyle görünür.
+- Önceki sürümler bu dosyayı açar ama yine takvim günü düşer; aynı veri dosyasında iki sürümü birlikte kullanmayın.
 - Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
 - Çalışan yalnız kendi bekleyen talebini iptal edebilir; bakiye değişmez, talep "İptal Edildi" olarak kayıtta kalır
   ve tarihleri yeniden kullanılabilir. Talep numaraları `request history` ile görülür.

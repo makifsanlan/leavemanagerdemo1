@@ -7,6 +7,8 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 - **İzin Talebi (Leave Request):** Çalışanın izin kullanmak için oluşturduğu başvuru.
 - **Onay Akışı (Approval Workflow):** Talebin onaylanma veya reddedilme süreci.
 - **Bakiye (Balance):** Çalışanın kalan izin hakkı.
+- **İş Günü (Working Day):** Cumartesi, pazar ve resmi tatil olmayan gün.
+- **Tatil (Holiday):** Tarihi sabit ulusal tatil ya da komutla eklenen gün (dini bayram, iş yeri tatili).
 - **Çalışan (Employee):** Sistem kullanıcısı.
 - **Yönetici (Manager):** İzin taleplerini onaylama yetkisi olan kişi.
 
@@ -21,6 +23,12 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 ## Talep Kuralları
 - Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş ve iptal edilmiş talepler yeni talebi engellemez.
 - Çalışan yalnız kendi talebini ve yalnız beklemedeyken iptal edebilir; iptal bakiyeyi değiştirmez.
+
+## Gün Sayısı Kuralları
+- İzin, bütün türlerde iş günü olarak sayılır; iş günü içermeyen talep açılamaz ve onaylanamaz.
+- Bekleyen talebin günü onay anındaki tatil listesine göre hesaplanır; düşülen gün taleple saklanır ve değişmez.
+- Tatil eklemek veya silmek bakiyeyi ve onaylanmış talebi değiştirmez.
+- Bu kuraldan önce onaylanan talepler takvim günüyle düşülmüştür ve öyle görünür.
 
 ## Çalışan Kuralları
 - Çalışan kimliği tekildir; kayıtlı bir kimlik yeniden eklenemez.

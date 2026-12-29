@@ -1,16 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import {
-  countLeaveDays,
+  assertDate,
+  countWorkingDays,
+  fixedHolidayName,
+  fixedHolidays,
   InsufficientBalanceError,
   InvalidStateError,
   NotFoundError,
   UnauthorizedError,
   validateEmployee,
   validateEmployeeUpdate,
+  validateHoliday,
   validateReason,
   ValidationError
 } from '../domain/leave.ts';
-import type { BalanceChange, Employee, EmployeeUpdate, LeaveRequest, LeaveType } from '../domain/leave.ts';
+import type { BalanceChange, Employee, EmployeeUpdate, Holiday, LeaveRequest, LeaveType } from '../domain/leave.ts';
 import type { LeaveData, LeaveRepository } from './leave-repository.ts';
 
 export class LeaveService {
@@ -28,10 +32,15 @@ export class LeaveService {
     return this.repository.load().employees;
   }
 
+  /** Örnek çalışan gerçek verinin arasına kaydedilmesin diye veri yokken boş başlar. */
+  private loadWithoutSample(): LeaveData {
+    return this.repository.hasSavedData() ? this.repository.load() : { employees: [], requests: [] };
+  }
+
   /** Yeni çalışan ekler; veri yokken eklenen ilk çalışan örnek çalışanın yerine geçer. */
   public registerEmployee(input: Required<Employee>): Employee {
     const employee = validateEmployee(input);
-    const data = this.repository.hasSavedData() ? this.repository.load() : { employees: [], requests: [] };
+    const data = this.loadWithoutSample();
     if (data.employees.some(e => e.id === employee.id)) {
       throw new ValidationError(`Bu kimlik zaten kayıtlı: ${employee.id}`);
     }
@@ -102,7 +111,8 @@ export class LeaveService {
   ): LeaveRequest {
     const data = this.repository.load();
     const employee = findEmployee(data, employeeId);
-    const days = countLeaveDays(startDate, endDate);
+    const days = countWorkingDays(startDate, endDate, data.holidays ?? []);
+    assertHasWorkingDay(days, startDate, endDate);
     assertNoOverlap(data, employeeId, startDate, endDate);
     assertBalance(employee, days);
 
@@ -157,11 +167,14 @@ export class LeaveService {
     const data = this.repository.load();
     const request = findDecidable(data, requestId, managerId, 'onaylanabilir');
     const employee = findEmployee(data, request.employeeId);
-    const days = countLeaveDays(request.startDate, request.endDate);
+    const days = countWorkingDays(request.startDate, request.endDate, data.holidays ?? []);
+    // Talep açıldıktan sonra eklenen tatil iş günü bırakmamış olabilir.
+    assertHasWorkingDay(days, request.startDate, request.endDate);
     // Talep açıldıktan sonra başka bir onay bakiyeyi düşürmüş olabilir.
     assertBalance(employee, days);
 
     employee.leaveBalance -= days;
+    request.days = days;
     request.status = 'Tamamlandı';
     request.updatedAt = new Date().toISOString();
     this.repository.save(data);
@@ -177,6 +190,46 @@ export class LeaveService {
     request.updatedAt = new Date().toISOString();
     this.repository.save(data);
     return request;
+  }
+
+  /** Komutla eklenen tatiller; sabit olanlar dahil değildir. */
+  public getAddedHolidays(): Holiday[] {
+    return this.repository.load().holidays ?? [];
+  }
+
+  /** O yılın sabit ve eklenen tatilleri, tarih sırasıyla. */
+  public listHolidays(year: string): Holiday[] {
+    const added = this.getAddedHolidays().filter(h => h.date.startsWith(`${year}-`));
+    return [...fixedHolidays(year), ...added].sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+
+  /** Bekleyen taleplerin gün sayısını değiştirir; onaylanmış talepler ve bakiyeler aynı kalır. */
+  public addHoliday(date: string, name: string): Holiday {
+    const holiday = validateHoliday({ date, name });
+    const data = this.loadWithoutSample();
+    const existing = fixedHolidayName(date) ?? data.holidays?.find(h => h.date === date)?.name;
+    if (existing !== undefined) throw new ValidationError(`Bu gün zaten tatil: ${date} (${existing}).`);
+    data.holidays = [...(data.holidays ?? []), holiday];
+    this.repository.save(data);
+    return holiday;
+  }
+
+  public removeHoliday(date: string): Holiday {
+    assertDate(date);
+    const fixed = fixedHolidayName(date);
+    if (fixed !== undefined) throw new ValidationError(`Sabit tatil silinemez: ${date} (${fixed}).`);
+    const data = this.repository.load();
+    const holiday = data.holidays?.find(h => h.date === date);
+    if (!holiday) throw new NotFoundError(`Tatil bulunamadı: ${date}`);
+    data.holidays = data.holidays?.filter(h => h !== holiday);
+    this.repository.save(data);
+    return holiday;
+  }
+}
+
+function assertHasWorkingDay(days: number, startDate: string, endDate: string): void {
+  if (days === 0) {
+    throw new ValidationError(`Bu tarihlerde iş günü yok: ${startDate} – ${endDate} (hafta sonu veya resmi tatil).`);
   }
 }
 

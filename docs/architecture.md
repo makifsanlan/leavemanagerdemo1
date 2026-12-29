@@ -23,6 +23,7 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 | Interface | `cli/src/leave-cli.ts` — `leave` komutu |
 
 - **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye, talep durumu ve
-  elle yapılan bakiye değişikliklerinin geçmişi tek yazmada birlikte saklanır.
+  elle yapılan bakiye değişikliklerinin geçmişi ve eklenen tatiller tek yazmada birlikte saklanır.
+  Sabit ulusal tatiller domain katmanındadır, dosyaya yazılmaz.
 - **Bilinen sınırlar:** `--manager` ve iptalde `--employee` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
   komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.
