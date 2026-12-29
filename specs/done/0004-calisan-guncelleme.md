@@ -1,6 +1,6 @@
 # Spec 0004 — calisan-guncelleme
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -40,21 +40,21 @@ elle değişiklik nedeni, eski ve yeni değeriyle kaydedilir ve sonradan görül
 - Kapsam dışı: çalışan silme, ad, e-posta ve yönetici geçmişi, toplu güncelleme, yıllık hak ediş.
 
 ## Acceptance criteria
-- [ ] AC-1 — Ad, e-posta ve yönetici ayrı ayrı veya birlikte güncellenir; verilmeyen alanlar, bakiye ve karara bağlanmış talepler değişmez.
-- [ ] AC-2 — Kayıtlı olmayan çalışan, geçersiz değer, kendi yöneticisi olma veya hiç alan verilmemesi reddedilir; geçerli alanlar da verilmiş olsa hiçbir şey değişmez.
-- [ ] AC-3 — Nedeniyle verilen bakiye uygulanır; eski ve yeni değer, neden ve zaman aynı anda kaydedilir.
-- [ ] AC-4 — Nedensiz bakiye, bakiyesiz neden, mevcut değerle aynı bakiye ve negatif, kesirli veya sayı olmayan bakiye reddedilir; bakiye ve geçmiş değişmez.
-- [ ] AC-5 — `leave employee history` yalnız o çalışanın bakiye değişikliklerini eskiden yeniye gösterir; kayıt yoksa bilgi, çalışan yoksa hata mesajı verir.
-- [ ] AC-6 — Yönetici değişince bekleyen talepleri yalnız yeni yönetici görür ve karara bağlar; eski yönetici reddedilir.
-- [ ] AC-7 — Bakiye bekleyen bir talebin altına indirilince o talebin onayı yetersiz bakiyeyle reddedilir ve bakiye eksiye düşmez.
-- [ ] AC-8 — Önceki sürümün yazdığı veri dosyası kayıpsız okunur ve güncellenebilir; 0001 ve 0003'ün testleri değişmeden geçer.
+- [x] AC-1 — Ad, e-posta ve yönetici ayrı ayrı veya birlikte güncellenir; verilmeyen alanlar, bakiye ve karara bağlanmış talepler değişmez.
+- [x] AC-2 — Kayıtlı olmayan çalışan, geçersiz değer, kendi yöneticisi olma veya hiç alan verilmemesi reddedilir; geçerli alanlar da verilmiş olsa hiçbir şey değişmez.
+- [x] AC-3 — Nedeniyle verilen bakiye uygulanır; eski ve yeni değer, neden ve zaman aynı anda kaydedilir.
+- [x] AC-4 — Nedensiz bakiye, bakiyesiz neden, mevcut değerle aynı bakiye ve negatif, kesirli veya sayı olmayan bakiye reddedilir; bakiye ve geçmiş değişmez.
+- [x] AC-5 — `leave employee history` yalnız o çalışanın bakiye değişikliklerini eskiden yeniye gösterir; kayıt yoksa bilgi, çalışan yoksa hata mesajı verir.
+- [x] AC-6 — Yönetici değişince bekleyen talepleri yalnız yeni yönetici görür ve karara bağlar; eski yönetici reddedilir.
+- [x] AC-7 — Bakiye bekleyen bir talebin altına indirilince o talebin onayı yetersiz bakiyeyle reddedilir ve bakiye eksiye düşmez.
+- [x] AC-8 — Önceki sürümün yazdığı veri dosyası kayıpsız okunur ve güncellenebilir; 0001 ve 0003'ün testleri değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
