@@ -47,6 +47,7 @@ test('AC-1, AC-7, AC-8: revoking shows the refund, history keeps days and reason
     `Onaylanmış izin iptal edildi, 2 gün iade edildi.\n${recent}\nYeni bakiye: 16 gün`);
 
   const saved = JSON.parse(readFileSync(file, 'utf8'));
+  for (const r of saved.requests.slice(0, 2)) assert.ok(r.updatedAt > updatedAt, 'iptal zamanı onay zamanının yerine geçmeli');
   const [a, b, ...rest] = PREVIOUS.requests;
   assert.deepEqual(saved, {
     ...PREVIOUS,
