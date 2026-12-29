@@ -18,11 +18,12 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 3.  **Onaylandı (Approved):** Talep yönetici tarafından onaylandı.
 4.  **Reddedildi (Rejected):** Talep yönetici tarafından reddedildi.
 5.  **Tamamlandı (Finalized):** Onaylanan talep sisteme işlendi ve bakiye düşüldü.
-6.  **İptal Edildi (Cancelled):** Çalışan bekleyen talebini geri çekti. Son durumdur.
+6.  **İptal Edildi (Cancelled):** Çalışan bekleyen talebini geri çekti ya da yönetici onaylanmış izni iptal etti. Son durumdur.
 
 ## Talep Kuralları
 - Çalışanın beklemede veya tamamlanmış bir talebiyle tarihi çakışan yeni talep reddedilir; reddedilmiş ve iptal edilmiş talepler yeni talebi engellemez.
 - Çalışan yalnız kendi talebini ve yalnız beklemedeyken iptal edebilir; iptal bakiyeyi değiştirmez.
+- Onaylanmış izni yalnız talepte kayıtlı yönetici, nedeniyle iptal edebilir; onayda düşülen gün bakiyeye bir kez iade edilir. Başlamış ve geçmiş izinler de iptal edilebilir.
 
 ## Gün Sayısı Kuralları
 - İzin, bütün türlerde iş günü olarak sayılır; iş günü içermeyen talep açılamaz ve onaylanamaz.
@@ -40,4 +41,4 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
-- **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir. Bir talebi yalnız sahibi iptal edebilir.
+- **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir. Bekleyen talebi yalnız sahibi, onaylanmış izni yalnız yöneticisi iptal edebilir.
