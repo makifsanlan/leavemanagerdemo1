@@ -20,3 +20,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 
 - **B-3** — UTF-8 olmayan veri dosyası uyarısız okunuyor; sonraki kayıtta Türkçe harfler kalıcı olarak bozuluyor — Source: spec 0004, review round 2 (cli/src/infrastructure/json-leave-repository.ts:19) — Severity: Low
   — Recommendation: dosyayı `TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` ile çözüp hatayı "bozuk dosya" yoluna bağlamak ve test eklemek — Deferred by: makifsanlan, 2026-12-29, `main`'de de var ve yalnız elle düzenlenen dosyayı etkiler
+
+- **B-4** — Bakiye geçmişine doğru zamanın yazıldığını koruyan test yok; testler yalnız biçime bakıyor — Source: spec 0004, VERIFY round 1 (cli/test/leave-update.test.ts:50) — Severity: Low
+  — Recommendation: güncellemeden önce ve sonra zamanı alıp `changedAt` değerinin bu aralıkta olduğunu doğrulamak — Deferred by: makifsanlan, 2026-12-29, bugünkü davranış doğru; B-3 ile birlikte kapatılabilir
