@@ -14,13 +14,14 @@ export class JsonLeaveRepository implements LeaveRepository {
   }
 
   public load(): LeaveData {
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = readFileSync(this.file, 'utf8');
+      bytes = readFileSync(this.file);
     } catch (e) {
       if (e instanceof Error && 'code' in e && e.code === 'ENOENT') return initialLeaveData();
       throw e;
     }
+    const text = this.decode(bytes);
     let data: unknown;
     try {
       data = JSON.parse(text);
@@ -31,6 +32,16 @@ export class JsonLeaveRepository implements LeaveRepository {
       throw new DataFileError(`Veri dosyası bozuk, değiştirilmedi: ${this.file}`);
     }
     return data;
+  }
+
+  /** Geçersiz baytları sessizce değiştirmez; yoksa sonraki kayıt harfleri kalıcı olarak bozardı. */
+  private decode(bytes: Buffer): string {
+    try {
+      // ignoreBOM, BOM'u metinde bırakır: BOM'lu dosya bozuk JSON olarak reddedilir.
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      throw new DataFileError(`Veri dosyası UTF-8 değil, değiştirilmedi: ${this.file}. Dosyayı UTF-8 olarak kaydedin.`);
+    }
   }
 
   public hasSavedData(): boolean {

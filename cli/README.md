@@ -63,6 +63,8 @@ node cli/dist/leave.cjs balance --employee emp-1
 
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
   dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
+- Veri dosyasını elle düzenlerseniz BOM'suz UTF-8 olarak kaydedin; başka kodlamadaki dosya reddedilir ve
+  değiştirilmez.
 - Veri dosyası yokken `employee add` ile eklenen ilk çalışan örnek `emp-1`'in yerine geçer; dosya varsa
   mevcut çalışanlar ve talepler korunur.
 - Kayıtlı bir kimlik yeniden eklenemez; bakiye sıfır veya pozitif tam sayıdır; çalışan kendi yöneticisi
