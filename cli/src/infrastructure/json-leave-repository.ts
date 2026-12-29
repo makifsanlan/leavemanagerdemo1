@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } 
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
-import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, validateHoliday } from '../domain/leave.ts';
+import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, validateHoliday, validateReason } from '../domain/leave.ts';
 
 export class DataFileError extends LeaveError {}
 
@@ -118,7 +118,24 @@ function isLeaveRequest(value: unknown): boolean {
     && LEAVE_TYPES.some(t => t === value.type)
     && LEAVE_STATUSES.some(s => s === value.status)
     && isDateRange(value.startDate, value.endDate)
-    && (value.days === undefined || (value.status === 'Tamamlandı' && isDeductedDays(value)));
+    && hasValidSettlement(value);
+}
+
+/** Bakiyeye işlenen gün yalnız onaylanmış, nedeniyle birlikte yalnız yöneticinin iptal ettiği talepte bulunur. */
+function hasValidSettlement(value: Record<string, unknown>): boolean {
+  const { status, days, cancellationReason: reason } = value;
+  if (reason === undefined) return days === undefined || (status === 'Tamamlandı' && isDeductedDays(value));
+  return status === 'İptal Edildi' && isDeductedDays(value) && isStoredReason(reason);
+}
+
+/** Kayıtlı neden kırpılmıştır; kırpılmamış bir satır sonu çıktı satırını bölerdi. */
+function isStoredReason(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    return validateReason(value) === value;
+  } catch {
+    return false;
+  }
 }
 
 /** Tarih aralığı geçerli olan talepte düşülen gün, takvim gününden fazla olamaz. */

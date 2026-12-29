@@ -7,6 +7,7 @@ import {
   InsufficientBalanceError,
   InvalidStateError,
   NotFoundError,
+  requestDays,
   UnauthorizedError,
   validateEmployee,
   validateEmployeeUpdate,
@@ -192,6 +193,26 @@ export class LeaveService {
     return request;
   }
 
+  /** Onaylanmış izni yalnız yöneticisi geri alabilir; onayda düşülen gün bakiyeye bir kez iade edilir. */
+  public revokeRequest(requestId: string, managerId: string, reason: string): { request: LeaveRequest; balance: number } {
+    const data = this.repository.load();
+    const request = findManaged(data, requestId, managerId);
+    if (request.status !== 'Tamamlandı') {
+      throw new InvalidStateError(`Sadece onaylanmış izinler geri alınabilir. Mevcut durum: ${request.status}`);
+    }
+    const cancellationReason = validateReason(reason);
+    const employee = findEmployee(data, request.employeeId);
+    const days = requestDays(request, data.holidays ?? []);
+
+    employee.leaveBalance += days;
+    request.days = days;
+    request.cancellationReason = cancellationReason;
+    request.status = 'İptal Edildi';
+    request.updatedAt = new Date().toISOString();
+    this.repository.save(data);
+    return { request, balance: employee.leaveBalance };
+  }
+
   /** Komutla eklenen tatiller; sabit olanlar dahil değildir. */
   public getAddedHolidays(): Holiday[] {
     return this.repository.load().holidays ?? [];
@@ -272,12 +293,18 @@ function assertPending(request: LeaveRequest, action: string): void {
   }
 }
 
-/** Talebi yalnız atanmış yöneticisi, yalnız beklemedeyken karara bağlayabilir. */
-function findDecidable(data: LeaveData, requestId: string, managerId: string, action: string): LeaveRequest {
+/** Talebi yalnız atanmış yöneticisine verir. */
+function findManaged(data: LeaveData, requestId: string, managerId: string): LeaveRequest {
   const request = findRequest(data, requestId);
   if (request.managerId === undefined || request.managerId !== managerId) {
     throw new UnauthorizedError(`Yetkisiz işlem: ${managerId} bu talebin yöneticisi değil.`);
   }
+  return request;
+}
+
+/** Talebi yalnız atanmış yöneticisi, yalnız beklemedeyken karara bağlayabilir. */
+function findDecidable(data: LeaveData, requestId: string, managerId: string, action: string): LeaveRequest {
+  const request = findManaged(data, requestId, managerId);
   assertPending(request, action);
   return request;
 }

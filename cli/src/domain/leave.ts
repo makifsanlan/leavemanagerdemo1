@@ -15,7 +15,8 @@ export interface LeaveRequest {
   updatedAt?: string;
   managerId?: string;
   rejectionReason?: string;
-  days?: number; // onayda bakiyeden düşülen iş günü; 0007'den önce onaylananlarda yoktur
+  days?: number; // bakiyeden düşülen, yönetici iptalinde iade edilen gün; 0007'den önce onaylananlarda yoktur
+  cancellationReason?: string; // yalnız yöneticinin iptal ettiği onaylanmış izinde
 }
 
 export interface Employee {
@@ -172,11 +173,12 @@ export function countWorkingDays(startDate: string, endDate: string, holidays: H
   return days;
 }
 
-/** Talebin gün sayısı: onaylanmışsa bakiyeden düşülen, değilse bugünkü tatil listesine göre iş günü. */
+/** Talebin gün sayısı: bakiyeye işlendiyse kayıtlı gün, değilse bugünkü tatil listesine göre iş günü. */
 export function requestDays(request: LeaveRequest, holidays: Holiday[]): number {
-  if (request.status !== 'Tamamlandı') return countWorkingDays(request.startDate, request.endDate, holidays);
+  if (request.days !== undefined) return request.days;
   // 0007'den önce takvim günü düşülüyordu.
-  return request.days ?? countLeaveDays(request.startDate, request.endDate);
+  if (request.status === 'Tamamlandı') return countLeaveDays(request.startDate, request.endDate);
+  return countWorkingDays(request.startDate, request.endDate, holidays);
 }
 
 export function parseLeaveType(value: string): LeaveType {

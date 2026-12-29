@@ -17,6 +17,7 @@ const HELP = `leave — izin talebi yönetimi
   leave request reject <talep> --manager <id> [--reason <metin>]
   leave request cancel <talep> --employee <id>
   leave request history --employee <id>
+  leave request revoke <talep> --manager <id> --reason <neden>
   leave holiday add --date <YYYY-AA-GG> --name <ad>
   leave holiday list --year <YYYY>
   leave holiday remove --date <YYYY-AA-GG>
@@ -38,6 +39,7 @@ function describe(service: LeaveService, ...requests: LeaveRequest[]): string {
   const holidays = service.getAddedHolidays();
   return requests.map(r =>
     `${r.id} | ${r.employeeId} | ${r.startDate} – ${r.endDate} (${requestDays(r, holidays)} gün) | ${r.type} | ${r.status}`
+    + (r.cancellationReason === undefined ? '' : ` | neden: ${r.cancellationReason}`)
   ).join('\n');
 }
 
@@ -120,6 +122,14 @@ const COMMANDS: Record<string, Command> = {
   'request history': {
     required: ['employee'],
     run: (service, v) => describe(service, ...service.getEmployeeRequests(v.employee!)) || 'İzin talebi bulunamadı.'
+  },
+  'request revoke': {
+    required: ['manager', 'reason'],
+    takesRequestId: true,
+    run: (service, v, id) => {
+      const { request, balance } = service.revokeRequest(id, v.manager!, v.reason!);
+      return `Onaylanmış izin iptal edildi, ${request.days} gün iade edildi.\n${describe(service, request)}\nYeni bakiye: ${balance} gün`;
+    }
   },
   'holiday add': {
     required: ['date', 'name'],

@@ -60,6 +60,7 @@ node cli/dist/leave.cjs request approve <talep> --manager mgr-1
 node cli/dist/leave.cjs request reject <talep> --manager mgr-1 --reason "Yoğun dönem"
 node cli/dist/leave.cjs request history --employee emp-1
 node cli/dist/leave.cjs request cancel <talep> --employee emp-1
+node cli/dist/leave.cjs request revoke <talep> --manager mgr-1 --reason "Proje ertelendi"
 node cli/dist/leave.cjs balance --employee emp-1
 node cli/dist/leave.cjs holiday add --date 2026-05-27 --name "Kurban Bayramı"
 node cli/dist/leave.cjs holiday list --year 2026
@@ -82,11 +83,15 @@ node cli/dist/leave.cjs holiday remove --date 2026-05-27
   içinde iş günü olmayan talep açılamaz. Yarım gün tatiller tam iş günü sayılır.
 - Tarihi sabit ulusal tatiller hazırdır. Dini bayramları her yıl `holiday add` ile girin; girilmeyen bayram iş
   günü sayılır.
-- Bekleyen talep onaylandığı andaki tatil listesine göre hesaplanır. Onaylanmış talebin günü ve bakiyeler sonradan
-  değişmez; önceki sürümde onaylananlar düşülen takvim günüyle görünür.
+- Bekleyen talep onaylandığı andaki tatil listesine göre hesaplanır. Tatil listesi sonradan değişse de onaylanmış talebin
+  günü ve bakiyeler aynı kalır; önceki sürümde onaylananlar düşülen takvim günüyle görünür.
 - Önceki sürümler bu dosyayı açar ama yine takvim günü düşer; aynı veri dosyasında iki sürümü birlikte kullanmayın.
 - Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
 - Çalışan yalnız kendi bekleyen talebini iptal edebilir; bakiye değişmez, talep "İptal Edildi" olarak kayıtta kalır
   ve tarihleri yeniden kullanılabilir. Talep numaraları `request history` ile görülür.
-- İptal içeren veri dosyasını önceki sürümler "bozuk" diye reddeder, değiştirmez.
+- Onaylanmış izni yalnız talepte kayıtlı yönetici `request revoke` ile iptal edebilir; neden zorunludur, başlamış ve
+  geçmiş izinler de iptal edilebilir. Onayda düşülen gün bir kez iade edilir. Bakiyeyi bu izin için daha önce elle
+  düzelttiyseniz iptal günü ikinci kez ekler; komutun gösterdiği yeni bakiyeyi kontrol edin.
+- İptal içeren veri dosyasını, iptali tanımayan önceki sürümler "bozuk" diye reddeder, değiştirmez. Çalışan iptalini
+  tanıyan ilk sürüm (spec 0006) yönetici iptalini açar ama günü yanlış gösterebilir.
 - `--manager` ve iptalde `--employee` beyana dayanır; bu sürümde kimlik doğrulama yoktur.
