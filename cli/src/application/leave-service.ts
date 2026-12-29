@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   assertDate,
+  countLeaveDays,
   countWorkingDays,
   fixedHolidayName,
   fixedHolidays,
@@ -17,6 +18,19 @@ import {
 } from '../domain/leave.ts';
 import type { BalanceChange, Employee, EmployeeUpdate, Holiday, LeaveRequest, LeaveType } from '../domain/leave.ts';
 import type { LeaveData, LeaveRepository } from './leave-repository.ts';
+
+export interface Absence {
+  employee: Employee;
+  request: LeaveRequest;
+  /** İznin tamamı için bakiyeden düşülen gün. */
+  days: number;
+}
+
+export interface BalanceSummary {
+  employee: Employee;
+  /** Bekleyen taleplerin iş günü toplamı; bakiyeden henüz düşülmemiştir. */
+  pendingDays: number;
+}
 
 export class LeaveService {
   private readonly repository: LeaveRepository;
@@ -213,6 +227,31 @@ export class LeaveService {
     return { request, balance: employee.leaveBalance };
   }
 
+  /** Aralıkla kesişen onaylanmış izinler, başlangıç tarihine göre; yönetici verilirse yalnız ekibininkiler. */
+  public listAbsences(startDate: string, endDate: string, managerId?: string): Absence[] {
+    countLeaveDays(startDate, endDate); // geçersiz aralıkta hata verir
+    const data = this.repository.load();
+    const team = new Map(teamOf(data, managerId).map(e => [e.id, e]));
+    return data.requests
+      .filter(r => r.status === 'Tamamlandı' && overlaps(r, startDate, endDate))
+      .flatMap(request => {
+        const employee = team.get(request.employeeId);
+        return employee ? [{ employee, request, days: requestDays(request, data.holidays ?? []) }] : [];
+      })
+      .sort((a, b) => a.request.startDate.localeCompare(b.request.startDate));
+  }
+
+  /** Çalışanların bakiyesi ve bekleyen günleri; yönetici verilirse yalnız ekibi. */
+  public listBalances(managerId?: string): BalanceSummary[] {
+    const data = this.repository.load();
+    return teamOf(data, managerId).map(employee => ({
+      employee,
+      pendingDays: data.requests
+        .filter(r => r.employeeId === employee.id && r.status === 'Beklemede')
+        .reduce((sum, r) => sum + requestDays(r, data.holidays ?? []), 0)
+    }));
+  }
+
   /** Komutla eklenen tatiller; sabit olanlar dahil değildir. */
   public getAddedHolidays(): Holiday[] {
     return this.repository.load().holidays ?? [];
@@ -268,10 +307,20 @@ function assertBalance(employee: Employee, days: number): void {
   }
 }
 
-/** Aynı gün iki kez kullanılamaz; reddedilmiş ve iptal edilmiş talepler sayılmaz. ISO tarihler metin olarak sıralanır. */
+/** Ekip, talepteki değil çalışandaki güncel yöneticiye göredir; yönetici verilmezse herkes. */
+function teamOf(data: LeaveData, managerId: string | undefined): Employee[] {
+  return managerId === undefined ? data.employees : data.employees.filter(e => e.managerId === managerId);
+}
+
+/** En az bir ortak gün var mı; ISO tarihler metin olarak sıralanır. */
+function overlaps(request: LeaveRequest, startDate: string, endDate: string): boolean {
+  return request.startDate <= endDate && startDate <= request.endDate;
+}
+
+/** Aynı gün iki kez kullanılamaz; reddedilmiş ve iptal edilmiş talepler sayılmaz. */
 function assertNoOverlap(data: LeaveData, employeeId: string, startDate: string, endDate: string): void {
   const other = data.requests.find(r => r.employeeId === employeeId && r.status !== 'Reddedildi' && r.status !== 'İptal Edildi'
-    && r.startDate <= endDate && startDate <= r.endDate);
+    && overlaps(r, startDate, endDate));
   if (other) {
     throw new ValidationError(
       `Bu tarihlerde başka bir izin talebi var: ${other.id} (${other.startDate} – ${other.endDate}, ${other.status}).`

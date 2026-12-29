@@ -65,6 +65,8 @@ node cli/dist/leave.cjs balance --employee emp-1
 node cli/dist/leave.cjs holiday add --date 2026-05-27 --name "Kurban Bayramı"
 node cli/dist/leave.cjs holiday list --year 2026
 node cli/dist/leave.cjs holiday remove --date 2026-05-27
+node cli/dist/leave.cjs report absences --start 2026-06-01 --end 2026-06-30
+node cli/dist/leave.cjs report balances --manager mgr-1
 ```
 
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
@@ -94,4 +96,7 @@ node cli/dist/leave.cjs holiday remove --date 2026-05-27
   düzelttiyseniz iptal günü ikinci kez ekler; komutun gösterdiği yeni bakiyeyi kontrol edin.
 - İptal içeren veri dosyasını, iptali tanımayan önceki sürümler "bozuk" diye reddeder, değiştirmez. Çalışan iptalini
   tanıyan ilk sürüm (spec 0006) yönetici iptalini açar ama günü yanlış gösterebilir.
+- `report absences` aralığa en az bir günü düşen onaylanmış izinleri gösterir; gün sayısı iznin tamamınındır.
+  `report balances` kalan bakiyeyi ve henüz düşülmemiş bekleyen günleri gösterir. `--manager` verilirse yalnız güncel
+  yöneticisi o olan çalışanlar görünür. Raporlar veriyi değiştirmez.
 - `--manager` ve iptalde `--employee` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

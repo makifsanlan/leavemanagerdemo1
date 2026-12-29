@@ -21,6 +21,8 @@ const HELP = `leave — izin talebi yönetimi
   leave holiday add --date <YYYY-AA-GG> --name <ad>
   leave holiday list --year <YYYY>
   leave holiday remove --date <YYYY-AA-GG>
+  leave report absences --start <YYYY-AA-GG> --end <YYYY-AA-GG> [--manager <id>]
+  leave report balances [--manager <id>]
   leave balance --employee <id>
 
 İzin türleri: ${LEAVE_TYPES.join(', ')}
@@ -42,6 +44,9 @@ function describe(service: LeaveService, ...requests: LeaveRequest[]): string {
     + (r.cancellationReason === undefined ? '' : ` | neden: ${r.cancellationReason}`)
   ).join('\n');
 }
+
+const noEmployees = (managerId?: string): string =>
+  managerId === undefined ? 'Kayıtlı çalışan bulunamadı.' : 'Bu yöneticiye bağlı çalışan bulunamadı.';
 
 const describeHoliday = (h: Holiday): string => `${h.date} | ${h.name}`;
 
@@ -143,6 +148,25 @@ const COMMANDS: Record<string, Command> = {
     required: ['date'],
     run: (service, v) => `Tatil silindi.\n${describeHoliday(service.removeHoliday(v.date!))}`
   },
+  'report absences': {
+    required: ['start', 'end'],
+    optional: ['manager'],
+    run: (service, v) => {
+      const absences = service.listAbsences(v.start!, v.end!, v.manager);
+      if (!absences.length) {
+        return service.listBalances(v.manager).length ? 'Bu aralıkta onaylanmış izin bulunamadı.' : noEmployees(v.manager);
+      }
+      return absences.map(({ employee: e, request: r, days }) =>
+        `${e.id} | ${e.name} | ${r.startDate} – ${r.endDate} (${days} gün) | ${r.type}`).join('\n');
+    }
+  },
+  'report balances': {
+    required: [],
+    optional: ['manager'],
+    run: (service, v) => service.listBalances(v.manager)
+      .map(({ employee: e, pendingDays }) => `${e.id} | ${e.name} | ${e.leaveBalance} gün | bekleyen: ${pendingDays} gün`)
+      .join('\n') || noEmployees(v.manager)
+  },
   balance: {
     required: ['employee'],
     run: (service, v) => {
@@ -154,7 +178,7 @@ const COMMANDS: Record<string, Command> = {
 };
 
 function execute(argv: string[], dataFile: string): string {
-  const name = ['request', 'employee', 'holiday'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const name = ['request', 'employee', 'holiday', 'report'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 
