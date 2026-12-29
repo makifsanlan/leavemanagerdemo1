@@ -110,3 +110,12 @@ test('AC-1, AC-3, AC-6: all four fields in one update apply together', () => {
   assert.deepEqual(service.getPendingRequests('mgr-2').map(r => r.id), [request.id]);
   assert.deepEqual(service.getBalanceHistory('ayse').map(c => [c.previousBalance, c.newBalance]), [[10, 20]]);
 });
+
+test('PB-3 (spec 0005): a balance change is stamped with the time of the update', () => {
+  const { service } = setup();
+  const before = Date.now();
+  service.updateEmployee('ayse', { leaveBalance: 20 }, 'Yıllık hak');
+  const after = Date.now();
+  const changedAt = Date.parse(service.getBalanceHistory('ayse')[0].changedAt);
+  assert.ok(before <= changedAt && changedAt <= after);
+});
