@@ -1,6 +1,6 @@
 # Spec 0006 — talep-iptali
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -39,21 +39,21 @@ gösterildiği için çalışan kendi taleplerini numaraları ve durumlarıyla l
 - Kapsam dışı: onaylanmış iznin iptali ve bakiye iadesi, iptal nedeni, talebin tarihini değiştirme, bildirim.
 
 ## Acceptance criteria
-- [ ] AC-1 — Çalışan bekleyen talebini iptal eder; durum "İptal Edildi" olur, iptal zamanı kaydedilir, talebin diğer bilgileri ve diğer talepler değişmez.
-- [ ] AC-2 — Başka bir çalışanın kimliğiyle veya talebin yöneticisinin kimliğiyle iptal reddedilir; hiçbir şey değişmez.
-- [ ] AC-3 — Tamamlanmış, reddedilmiş, iptal edilmiş veya bulunamayan talebin iptali reddedilir; hiçbir şey değişmez.
-- [ ] AC-4 — İptal çalışanın bakiyesini ve bakiye geçmişini değiştirmez.
-- [ ] AC-5 — İptal edilen talep yöneticinin bekleyen listesinde görünmez, onaylanamaz ve reddedilemez; yönetici değişince devredilmez.
-- [ ] AC-6 — İptal edilen talebin tarihleri için yeni talep açılabilir; beklemede ve tamamlanmış talepler çakışmayı engellemeye devam eder.
-- [ ] AC-7 — `leave request history` yalnız o çalışanın bütün taleplerini açılış sırasıyla ve durumlarıyla gösterir; talep yoksa bilgi, çalışan yoksa hata mesajı verir.
-- [ ] AC-8 — Önceki sürümün yazdığı veri dosyası kayıpsız okunur ve içindeki bekleyen talep iptal edilebilir; mevcut 58 izin testi değişmeden geçer.
+- [x] AC-1 — Çalışan bekleyen talebini iptal eder; durum "İptal Edildi" olur, iptal zamanı kaydedilir, talebin diğer bilgileri ve diğer talepler değişmez.
+- [x] AC-2 — Başka bir çalışanın kimliğiyle veya talebin yöneticisinin kimliğiyle iptal reddedilir; hiçbir şey değişmez.
+- [x] AC-3 — Tamamlanmış, reddedilmiş, iptal edilmiş veya bulunamayan talebin iptali reddedilir; hiçbir şey değişmez.
+- [x] AC-4 — İptal çalışanın bakiyesini ve bakiye geçmişini değiştirmez.
+- [x] AC-5 — İptal edilen talep yöneticinin bekleyen listesinde görünmez, onaylanamaz ve reddedilemez; yönetici değişince devredilmez.
+- [x] AC-6 — İptal edilen talebin tarihleri için yeni talep açılabilir; beklemede ve tamamlanmış talepler çakışmayı engellemeye devam eder.
+- [x] AC-7 — `leave request history` yalnız o çalışanın bütün taleplerini açılış sırasıyla ve durumlarıyla gösterir; talep yoksa bilgi, çalışan yoksa hata mesajı verir.
+- [x] AC-8 — Önceki sürümün yazdığı veri dosyası kayıpsız okunur ve içindeki bekleyen talep iptal edilebilir; mevcut 58 izin testi değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
