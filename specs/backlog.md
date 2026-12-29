@@ -14,9 +14,3 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
-
-- **B-1** — `leave.cjs` yayımlanan `@anewdev/create-anew` paketine giriyor — Source: spec 0001, review round 2 (cli/package.json:11) — Severity: Info
-  — Recommendation: `files` içinde `dist` yerine `dist/anew.cjs` — Deferred by: makifsanlan, 2026-12-28, yalnız npm yayımında etkisi var
-
-- **B-5** — Komut çıktısındaki gün sayısının eklenen tatilleri hesaba kattığını koruyan test yok — Source: spec 0007, VERIFY round 1 (cli/src/leave-cli.ts:38) — Severity: Low
-  — Recommendation: `leave-holiday-cli.test.ts` içinde, aralığında eklenmiş tatil olan bekleyen talebin `request list` çıktısını doğrulamak — Deferred by: makifsanlan, 2026-12-29, bugünkü davranış doğru, bakiye etkilenmiyor
