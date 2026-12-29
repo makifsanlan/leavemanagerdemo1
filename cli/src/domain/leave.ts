@@ -36,28 +36,64 @@ export class InvalidStateError extends LeaveError {}
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Kayda hazır çalışanı döndürür; geçersiz alanda hata verir. */
-export function validateEmployee(input: Required<Employee>): Required<Employee> {
-  const name = input.name.trim();
-  if (!ID_PATTERN.test(input.id)) {
+const isLine = (text: string): boolean => text.trim() !== '' && !/\p{Cc}/u.test(text.trim());
+
+/** Yalnız verilen alanları denetler ve kayda hazır biçimde döndürür. */
+function validateFields<T extends Partial<Employee>>(input: T): T {
+  if (input.id !== undefined && !ID_PATTERN.test(input.id)) {
     throw new ValidationError(`Geçersiz çalışan kimliği: ${input.id} (yalnız harf, rakam, - ve _).`);
   }
-  if (!name || /\p{Cc}/u.test(name)) {
+  if (input.name !== undefined && !isLine(input.name)) {
     throw new ValidationError('Geçersiz ad: boş olamaz, satır sonu gibi denetim karakterleri içeremez.');
   }
-  if (!EMAIL_PATTERN.test(input.email)) {
+  if (input.email !== undefined && !EMAIL_PATTERN.test(input.email)) {
     throw new ValidationError(`Geçersiz e-posta: ${input.email}`);
   }
-  if (!Number.isSafeInteger(input.leaveBalance) || input.leaveBalance < 0) {
+  if (input.leaveBalance !== undefined && (!Number.isSafeInteger(input.leaveBalance) || input.leaveBalance < 0)) {
     throw new ValidationError('Geçersiz bakiye: sıfır veya pozitif tam sayı olmalıdır.');
   }
-  if (!ID_PATTERN.test(input.managerId)) {
+  if (input.managerId !== undefined && !ID_PATTERN.test(input.managerId)) {
     throw new ValidationError(`Geçersiz yönetici kimliği: ${input.managerId} (yalnız harf, rakam, - ve _).`);
   }
-  if (input.managerId === input.id) {
-    throw new ValidationError(`Çalışan kendi yöneticisi olamaz: ${input.id}`);
+  return input.name === undefined ? input : { ...input, name: input.name.trim() };
+}
+
+function assertNotOwnManager(id: string, managerId: string | undefined): void {
+  if (managerId === id) throw new ValidationError(`Çalışan kendi yöneticisi olamaz: ${id}`);
+}
+
+/** Kayda hazır çalışanı döndürür; geçersiz alanda hata verir. */
+export function validateEmployee(input: Required<Employee>): Required<Employee> {
+  const employee = validateFields(input);
+  assertNotOwnManager(employee.id, employee.managerId);
+  return employee;
+}
+
+/** Verilmeyen alan değişmez; kimlik değiştirilemez. */
+export type EmployeeUpdate = Partial<Omit<Employee, 'id'>>;
+
+export function validateEmployeeUpdate(id: string, input: EmployeeUpdate): EmployeeUpdate {
+  if (Object.values(input).every(v => v === undefined)) {
+    throw new ValidationError('Güncellenecek en az bir alan verin.');
   }
-  return { ...input, name };
+  assertNotOwnManager(id, input.managerId);
+  return validateFields(input);
+}
+
+/** Bakiyenin elle değiştirilmesinin kaydı. */
+export interface BalanceChange {
+  employeeId: string;
+  previousBalance: number;
+  newBalance: number;
+  reason: string;
+  changedAt: string; // ISO zaman damgası, UTC
+}
+
+export function validateReason(reason: string): string {
+  if (!isLine(reason)) {
+    throw new ValidationError('Geçersiz neden: boş olamaz, satır sonu gibi denetim karakterleri içeremez.');
+  }
+  return reason.trim();
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

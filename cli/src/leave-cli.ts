@@ -9,6 +9,8 @@ const HELP = `leave — izin talebi yönetimi
 
   leave employee add --id <id> --name <ad> --email <e-posta> --balance <gün> --manager <id>
   leave employee list
+  leave employee update --id <id> [--name <ad>] [--email <e-posta>] [--manager <id>] [--balance <gün> --reason <neden>]
+  leave employee history --id <id>
   leave request create --employee <id> --start <YYYY-AA-GG> --end <YYYY-AA-GG> --type <tür>
   leave request list --manager <id>
   leave request approve <talep> --manager <id>
@@ -36,6 +38,9 @@ function describeEmployee(e: Employee): string {
   return `${e.id} | ${e.name} | ${e.leaveBalance} gün | yönetici: ${e.managerId ?? '—'}`;
 }
 
+// Number('1e2') ve Number('0x10') da sayı verir; yalnız rakam kabul edilir.
+const parseBalance = (text: string): number => (/^\d+$/.test(text) ? Number(text) : NaN);
+
 const COMMANDS: Record<string, Command> = {
   'employee add': {
     required: ['id', 'name', 'email', 'balance', 'manager'],
@@ -44,8 +49,7 @@ const COMMANDS: Record<string, Command> = {
         id: v.id!,
         name: v.name!,
         email: v.email!,
-        // Number('1e2') ve Number('0x10') da sayı verir; yalnız rakam kabul edilir.
-        leaveBalance: /^\d+$/.test(v.balance!) ? Number(v.balance) : NaN,
+        leaveBalance: parseBalance(v.balance!),
         managerId: v.manager!
       });
       return `Çalışan eklendi.\n${describeEmployee(employee)}`;
@@ -54,6 +58,26 @@ const COMMANDS: Record<string, Command> = {
   'employee list': {
     required: [],
     run: service => service.listEmployees().map(describeEmployee).join('\n') || 'Kayıtlı çalışan bulunamadı.'
+  },
+  'employee update': {
+    required: ['id'],
+    optional: ['name', 'email', 'manager', 'balance', 'reason'],
+    run: (service, v) => {
+      const { employee, transferred } = service.updateEmployee(v.id!, {
+        name: v.name,
+        email: v.email,
+        managerId: v.manager,
+        leaveBalance: v.balance === undefined ? undefined : parseBalance(v.balance)
+      }, v.reason);
+      const note = transferred ? `\n${transferred} bekleyen talep yeni yöneticiye geçti.` : '';
+      return `Çalışan güncellendi.\n${describeEmployee(employee)}${note}`;
+    }
+  },
+  'employee history': {
+    required: ['id'],
+    run: (service, v) => service.getBalanceHistory(v.id!)
+      .map(c => `${c.changedAt} | ${c.previousBalance} → ${c.newBalance} gün | ${c.reason}`)
+      .join('\n') || 'Bakiye değişikliği bulunamadı.'
   },
   'request create': {
     required: ['employee', 'start', 'end', 'type'],

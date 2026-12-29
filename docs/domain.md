@@ -24,6 +24,9 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 - Çalışan kimliği tekildir; kayıtlı bir kimlik yeniden eklenemez.
 - Başlangıç bakiyesi sıfır veya pozitif tam sayıdır.
 - Her yeni çalışanın bir yöneticisi vardır ve çalışan kendi yöneticisi olamaz.
+- Çalışan kimliği değiştirilemez; güncelleme ya bütünüyle uygulanır ya da hiçbir şeyi değiştirmez.
+- Bakiyenin elle değiştirilmesi neden ister; eski ve yeni değer, neden ve zaman kaydedilir.
+- Yönetici değişince bekleyen talepler yeni yöneticiye geçer, karara bağlanmış talepler değişmez.
 
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
