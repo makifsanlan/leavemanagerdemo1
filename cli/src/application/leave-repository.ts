@@ -1,10 +1,12 @@
-import type { BalanceChange, Employee, LeaveRequest } from '../domain/leave.ts';
+import type { BalanceChange, Employee, Holiday, LeaveRequest } from '../domain/leave.ts';
 
 export interface LeaveData {
   employees: Employee[];
   requests: LeaveRequest[];
   /** Eskiden yeniye; önceki sürümlerin dosyalarında bulunmaz. */
   balanceChanges?: BalanceChange[];
+  /** Komutla eklenen tatiller; sabit tatiller burada tutulmaz. */
+  holidays?: Holiday[];
 }
 
 /** Veri bütün olarak yazılır: bakiye ile talep durumu birbirinden ayrı düşemez. */

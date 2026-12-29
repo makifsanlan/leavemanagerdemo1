@@ -16,7 +16,7 @@ test('LeaveService: bakiye kontrolü (yetersiz bakiye hatası)', () => {
   const service = new LeaveService(new MemoryLeaveRepository());
   // emp-1 has 15 days balance. Requesting 20 days should throw.
   assert.throws(() => {
-    service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-20', 'Yıllık İzin');
+    service.createLeaveRequest('emp-1', '2026-06-01', '2026-06-26', 'Yıllık İzin');
   }, /Yetersiz bakiye/);
 });
 

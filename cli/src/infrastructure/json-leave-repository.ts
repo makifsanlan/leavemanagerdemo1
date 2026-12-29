@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } 
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
-import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError } from '../domain/leave.ts';
+import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, validateHoliday } from '../domain/leave.ts';
 
 export class DataFileError extends LeaveError {}
 
@@ -81,7 +81,24 @@ function isLeaveData(value: unknown): value is LeaveData {
     && Array.isArray(value.requests)
     && value.requests.every(isLeaveRequest)
     && (value.balanceChanges === undefined
-      || (Array.isArray(value.balanceChanges) && value.balanceChanges.every(isBalanceChange)));
+      || (Array.isArray(value.balanceChanges) && value.balanceChanges.every(isBalanceChange)))
+    && (value.holidays === undefined || isHolidayList(value.holidays));
+}
+
+function isHolidayList(value: unknown): boolean {
+  return Array.isArray(value)
+    && value.every(isHoliday)
+    && new Set(value.map(h => h.date)).size === value.length;
+}
+
+function isHoliday(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.date !== 'string' || typeof value.name !== 'string') return false;
+  try {
+    validateHoliday({ date: value.date, name: value.name });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isBalanceChange(value: unknown): boolean {
@@ -100,7 +117,14 @@ function isLeaveRequest(value: unknown): boolean {
     && typeof value.employeeId === 'string'
     && LEAVE_TYPES.some(t => t === value.type)
     && LEAVE_STATUSES.some(s => s === value.status)
-    && isDateRange(value.startDate, value.endDate);
+    && isDateRange(value.startDate, value.endDate)
+    && (value.days === undefined || (value.status === 'Tamamlandı' && isDeductedDays(value)));
+}
+
+/** Tarih aralığı geçerli olan talepte düşülen gün, takvim gününden fazla olamaz. */
+function isDeductedDays({ days, startDate, endDate }: Record<string, unknown>): boolean {
+  return Number.isInteger(days) && Number(days) >= 1
+    && Number(days) <= countLeaveDays(String(startDate), String(endDate));
 }
 
 function isDateRange(start: unknown, end: unknown): boolean {
