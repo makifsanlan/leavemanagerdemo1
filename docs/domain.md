@@ -39,6 +39,11 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 - Bakiyenin elle değiştirilmesi neden ister; eski ve yeni değer, neden ve zaman kaydedilir.
 - Yönetici değişince bekleyen talepler yeni yöneticiye geçer, karara bağlanmış talepler değişmez.
 
+## Rapor Kuralları
+- İzin raporu yalnız onaylanıp bakiyeden düşülmüş ("Tamamlandı") izinleri gösterir.
+- Ekip, çalışanın güncel yöneticisine göredir; izni eski yönetici onaylamış olsa da çalışan yeni ekibinde görünür.
+- Bekleyen gün bakiyeden düşülmez, ayrı gösterilir.
+
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
 - **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir. Bekleyen talebi yalnız sahibi, onaylanmış izni yalnız yöneticisi iptal edebilir.
