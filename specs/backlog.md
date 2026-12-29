@@ -17,3 +17,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 
 - **B-1** — `leave.cjs` yayımlanan `@anewdev/create-anew` paketine giriyor — Source: spec 0001, review round 2 (cli/package.json:11) — Severity: Info
   — Recommendation: `files` içinde `dist` yerine `dist/anew.cjs` — Deferred by: makifsanlan, 2026-12-28, yalnız npm yayımında etkisi var
+
+- **B-3** — UTF-8 olmayan veri dosyası uyarısız okunuyor; sonraki kayıtta Türkçe harfler kalıcı olarak bozuluyor — Source: spec 0004, review round 2 (cli/src/infrastructure/json-leave-repository.ts:19) — Severity: Low
+  — Recommendation: dosyayı `TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` ile çözüp hatayı "bozuk dosya" yoluna bağlamak ve test eklemek — Deferred by: makifsanlan, 2026-12-29, `main`'de de var ve yalnız elle düzenlenen dosyayı etkiler
