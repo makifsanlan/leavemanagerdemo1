@@ -58,6 +58,8 @@ node cli/dist/leave.cjs request create --employee emp-1 --start 2026-06-01 --end
 node cli/dist/leave.cjs request list --manager mgr-1
 node cli/dist/leave.cjs request approve <talep> --manager mgr-1
 node cli/dist/leave.cjs request reject <talep> --manager mgr-1 --reason "Yoğun dönem"
+node cli/dist/leave.cjs request history --employee emp-1
+node cli/dist/leave.cjs request cancel <talep> --employee emp-1
 node cli/dist/leave.cjs balance --employee emp-1
 ```
 
@@ -74,4 +76,7 @@ node cli/dist/leave.cjs balance --employee emp-1
 - Yönetici değişince bekleyen talepler yeni yöneticiye geçer.
 - Hafta sonları dahil takvim günü sayılır; onaylanan her izin türü bakiyeden düşer.
 - Beklemede veya tamamlanmış bir taleple tarihi çakışan yeni talep reddedilir.
-- `--manager` beyana dayanır; bu sürümde kimlik doğrulama yoktur.
+- Çalışan yalnız kendi bekleyen talebini iptal edebilir; bakiye değişmez, talep "İptal Edildi" olarak kayıtta kalır
+  ve tarihleri yeniden kullanılabilir. Talep numaraları `request history` ile görülür.
+- İptal içeren veri dosyasını önceki sürümler "bozuk" diye reddeder, değiştirmez.
+- `--manager` ve iptalde `--employee` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

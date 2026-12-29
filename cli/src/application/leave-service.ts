@@ -131,6 +131,28 @@ export class LeaveService {
     return this.repository.load().requests;
   }
 
+  /** Çalışanın her durumdaki talepleri, açılış sırasıyla. */
+  public getEmployeeRequests(employeeId: string): LeaveRequest[] {
+    const data = this.repository.load();
+    findEmployee(data, employeeId);
+    return data.requests.filter(r => r.employeeId === employeeId);
+  }
+
+  /** Talebi yalnız sahibi, yalnız beklemedeyken geri çekebilir; bakiye onayda düştüğü için değişmez. */
+  public cancelRequest(requestId: string, employeeId: string): LeaveRequest {
+    const data = this.repository.load();
+    const request = findRequest(data, requestId);
+    if (request.employeeId !== employeeId) {
+      throw new UnauthorizedError(`Yetkisiz işlem: ${employeeId} bu talebin sahibi değil.`);
+    }
+    assertPending(request, 'iptal edilebilir');
+
+    request.status = 'İptal Edildi';
+    request.updatedAt = new Date().toISOString();
+    this.repository.save(data);
+    return request;
+  }
+
   public approveRequest(requestId: string, managerId: string): LeaveRequest {
     const data = this.repository.load();
     const request = findDecidable(data, requestId, managerId, 'onaylanabilir');
@@ -172,9 +194,9 @@ function assertBalance(employee: Employee, days: number): void {
   }
 }
 
-/** Aynı gün iki kez kullanılamaz; reddedilmiş talepler sayılmaz. ISO tarihler metin olarak sıralanır. */
+/** Aynı gün iki kez kullanılamaz; reddedilmiş ve iptal edilmiş talepler sayılmaz. ISO tarihler metin olarak sıralanır. */
 function assertNoOverlap(data: LeaveData, employeeId: string, startDate: string, endDate: string): void {
-  const other = data.requests.find(r => r.employeeId === employeeId && r.status !== 'Reddedildi'
+  const other = data.requests.find(r => r.employeeId === employeeId && r.status !== 'Reddedildi' && r.status !== 'İptal Edildi'
     && r.startDate <= endDate && startDate <= r.endDate);
   if (other) {
     throw new ValidationError(
@@ -183,17 +205,26 @@ function assertNoOverlap(data: LeaveData, employeeId: string, startDate: string,
   }
 }
 
-/** Talebi yalnız atanmış yöneticisi, yalnız beklemedeyken karara bağlayabilir. */
-function findDecidable(data: LeaveData, requestId: string, managerId: string, action: string): LeaveRequest {
-  const request = data.requests.find(r => r.id === requestId);
-  if (!request) throw new NotFoundError(`İzin talebi bulunamadı: ${requestId}`);
-  if (request.managerId === undefined || request.managerId !== managerId) {
-    throw new UnauthorizedError(`Yetkisiz işlem: ${managerId} bu talebin yöneticisi değil.`);
-  }
+function findRequest(data: LeaveData, id: string): LeaveRequest {
+  const request = data.requests.find(r => r.id === id);
+  if (!request) throw new NotFoundError(`İzin talebi bulunamadı: ${id}`);
+  return request;
+}
+
+function assertPending(request: LeaveRequest, action: string): void {
   if (request.status !== 'Beklemede') {
     throw new InvalidStateError(
       `Sadece 'Beklemede' durumundaki talepler ${action}. Mevcut durum: ${request.status}`
     );
   }
+}
+
+/** Talebi yalnız atanmış yöneticisi, yalnız beklemedeyken karara bağlayabilir. */
+function findDecidable(data: LeaveData, requestId: string, managerId: string, action: string): LeaveRequest {
+  const request = findRequest(data, requestId);
+  if (request.managerId === undefined || request.managerId !== managerId) {
+    throw new UnauthorizedError(`Yetkisiz işlem: ${managerId} bu talebin yöneticisi değil.`);
+  }
+  assertPending(request, action);
   return request;
 }

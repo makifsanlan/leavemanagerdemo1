@@ -24,5 +24,5 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 
 - **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye, talep durumu ve
   elle yapılan bakiye değişikliklerinin geçmişi tek yazmada birlikte saklanır.
-- **Bilinen sınırlar:** `--manager` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
+- **Bilinen sınırlar:** `--manager` ve iptalde `--employee` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
   komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.

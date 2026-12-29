@@ -15,6 +15,8 @@ const HELP = `leave — izin talebi yönetimi
   leave request list --manager <id>
   leave request approve <talep> --manager <id>
   leave request reject <talep> --manager <id> [--reason <metin>]
+  leave request cancel <talep> --employee <id>
+  leave request history --employee <id>
   leave balance --employee <id>
 
 İzin türleri: ${LEAVE_TYPES.join(', ')}
@@ -103,6 +105,15 @@ const COMMANDS: Record<string, Command> = {
     optional: ['reason'],
     takesRequestId: true,
     run: (service, v, id) => `İzin talebi reddedildi.\n${describe(service.rejectRequest(id, v.manager!, v.reason))}`
+  },
+  'request cancel': {
+    required: ['employee'],
+    takesRequestId: true,
+    run: (service, v, id) => `İzin talebi iptal edildi.\n${describe(service.cancelRequest(id, v.employee!))}`
+  },
+  'request history': {
+    required: ['employee'],
+    run: (service, v) => service.getEmployeeRequests(v.employee!).map(describe).join('\n') || 'İzin talebi bulunamadı.'
   },
   balance: {
     required: ['employee'],
