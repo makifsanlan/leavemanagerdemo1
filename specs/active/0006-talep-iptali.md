@@ -58,8 +58,8 @@ gösterildiği için çalışan kendi taleplerini numaraları ve durumlarıyla l
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 0 / 0 (VERIFY turu dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
