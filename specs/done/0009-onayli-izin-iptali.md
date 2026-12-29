@@ -1,6 +1,6 @@
 # Spec 0009 — onayli-izin-iptali
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
@@ -41,21 +41,21 @@ Karar (kullanıcı, 2026-12-29): yalnız yönetici iptal eder; başlamış ve ge
 - Kapsam dışı: iznin bir kısmını iptal etme, tarihini değiştirme, çalışanın iptal istemesi, iptali geri alma, bildirim.
 
 ## Acceptance criteria
-- [ ] AC-1 — Yönetici onaylanmış talebi nedeniyle iptal eder; durum "İptal Edildi" olur, düşülen gün bakiyeye eklenir, neden, gün ve zaman kaydedilir; diğer talepler, çalışanlar ve bakiye geçmişi değişmez.
-- [ ] AC-2 — Onaydan sonra tatil eklense veya silinse de onayda düşülen gün iade edilir; düşülen günü kayıtlı olmayan eski onaylı talepte takvim günü iade edilir.
-- [ ] AC-3 — Talebin yöneticisi olmayan herkes (başka yönetici, çalışanın kendisi, çalışanın yeni yöneticisi) reddedilir; hiçbir şey değişmez ve mesaj talebin durumunu söylemez.
-- [ ] AC-4 — Beklemede, reddedilmiş, daha önce iptal edilmiş veya bulunamayan talep ve eksik, boş ya da satır sonu içeren neden reddedilir; bakiye ve dosya değişmez, ikinci iade yapılmaz.
-- [ ] AC-5 — Başlamış veya bitmiş izin de iptal edilir.
-- [ ] AC-6 — İptal edilen talebin tarihleri için yeni talep açılıp onaylanabilir; iptal edilen talep onaylanamaz, reddedilemez ve çalışan tarafından yeniden iptal edilemez.
-- [ ] AC-7 — Çıktı iade edilen günü ve yeni bakiyeyi gösterir; `request history` iptal edilen onaylı talebi iade edilen günü ve nedeniyle gösterir, tatil listesi sonradan değişse de gün aynı kalır.
-- [ ] AC-8 — Önceki sürümün yazdığı dosya kayıpsız okunur ve içindeki onaylı talep iptal edilebilir; bozuk neden veya gün sayısı dosyayı reddettirir ve dosya değişmez; mevcut 89 izin testinin beklentileri değişmeden geçer.
+- [x] AC-1 — Yönetici onaylanmış talebi nedeniyle iptal eder; durum "İptal Edildi" olur, düşülen gün bakiyeye eklenir, neden, gün ve zaman kaydedilir; diğer talepler, çalışanlar ve bakiye geçmişi değişmez.
+- [x] AC-2 — Onaydan sonra tatil eklense veya silinse de onayda düşülen gün iade edilir; düşülen günü kayıtlı olmayan eski onaylı talepte takvim günü iade edilir.
+- [x] AC-3 — Talebin yöneticisi olmayan herkes (başka yönetici, çalışanın kendisi, çalışanın yeni yöneticisi) reddedilir; hiçbir şey değişmez ve mesaj talebin durumunu söylemez.
+- [x] AC-4 — Beklemede, reddedilmiş, daha önce iptal edilmiş veya bulunamayan talep ve eksik, boş ya da satır sonu içeren neden reddedilir; bakiye ve dosya değişmez, ikinci iade yapılmaz.
+- [x] AC-5 — Başlamış veya bitmiş izin de iptal edilir.
+- [x] AC-6 — İptal edilen talebin tarihleri için yeni talep açılıp onaylanabilir; iptal edilen talep onaylanamaz, reddedilemez ve çalışan tarafından yeniden iptal edilemez.
+- [x] AC-7 — Çıktı iade edilen günü ve yeni bakiyeyi gösterir; `request history` iptal edilen onaylı talebi iade edilen günü ve nedeniyle gösterir, tatil listesi sonradan değişse de gün aynı kalır.
+- [x] AC-8 — Önceki sürümün yazdığı dosya kayıpsız okunur ve içindeki onaylı talep iptal edilebilir; bozuk neden veya gün sayısı dosyayı reddettirir ve dosya değişmez; mevcut 89 izin testinin beklentileri değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
