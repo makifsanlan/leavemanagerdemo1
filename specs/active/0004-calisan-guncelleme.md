@@ -59,8 +59,8 @@ elle değişiklik nedeni, eski ve yeni değeriyle kaydedilir ve sonradan görül
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 2 / 1 / 2 (VERIFY turu dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
