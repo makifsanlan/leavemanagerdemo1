@@ -1,6 +1,6 @@
 # Spec 0010 — raporlar
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done
@@ -39,20 +39,20 @@ bütün çalışanlar ya da tek bir yöneticinin ekibi için alınabilir.
 - Kapsam dışı: dosyaya veya Excel'e aktarma, takvim görünümü, yıllık kullanım istatistikleri, izin türüne göre süzme.
 
 ## Acceptance criteria
-- [ ] AC-1 — İzin raporu aralıkla kesişen bütün onaylanmış izinleri gösterir: aralığın içinde kalan, başından veya sonundan taşan, aralığı kapsayan ve yalnız ilk ya da son günde kesişen; bir gün dışarıda kalan gösterilmez.
-- [ ] AC-2 — Beklemede, reddedilmiş ve iptal edilmiş talepler (yönetici iptali dahil) izin raporunda görünmez.
-- [ ] AC-3 — İzin raporu başlangıç tarihine göre sıralıdır; satırda kimlik, ad, tarihler, tür ve `request history` ile aynı gün sayısı vardır.
-- [ ] AC-4 — Bakiye raporu her çalışan için kayıtlı bakiyeyi ve yalnız bekleyen taleplerinin toplam iş gününü gösterir; bekleyen talebi olmayanda bu sayı 0'dır.
-- [ ] AC-5 — `--manager` verilince iki rapor da yalnız güncel yöneticisi o olan çalışanları gösterir; verilmeyince yöneticisi olmayanlar dahil bütün çalışanları gösterir.
-- [ ] AC-6 — Sonuç yoksa bilgi mesajı (çıkış kodu 0); geçersiz tarih, ters aralık ve eksik tarih için hata mesajı (çıkış kodu 1) verilir.
-- [ ] AC-7 — Raporlar veri dosyasını bayt bayt aynı bırakır, dosya yokken oluşturmaz; önceki sürümün dosyasıyla çalışır; mevcut 100 izin testinin beklentileri değişmeden geçer.
+- [x] AC-1 — İzin raporu aralıkla kesişen bütün onaylanmış izinleri gösterir: aralığın içinde kalan, başından veya sonundan taşan, aralığı kapsayan ve yalnız ilk ya da son günde kesişen; bir gün dışarıda kalan gösterilmez.
+- [x] AC-2 — Beklemede, reddedilmiş ve iptal edilmiş talepler (yönetici iptali dahil) izin raporunda görünmez.
+- [x] AC-3 — İzin raporu başlangıç tarihine göre sıralıdır; satırda kimlik, ad, tarihler, tür ve `request history` ile aynı gün sayısı vardır.
+- [x] AC-4 — Bakiye raporu her çalışan için kayıtlı bakiyeyi ve yalnız bekleyen taleplerinin toplam iş gününü gösterir; bekleyen talebi olmayanda bu sayı 0'dır.
+- [x] AC-5 — `--manager` verilince iki rapor da yalnız güncel yöneticisi o olan çalışanları gösterir; verilmeyince yöneticisi olmayanlar dahil bütün çalışanları gösterir.
+- [x] AC-6 — Sonuç yoksa bilgi mesajı (çıkış kodu 0); geçersiz tarih, ters aralık ve eksik tarih için hata mesajı (çıkış kodu 1) verilir.
+- [x] AC-7 — Raporlar veri dosyasını bayt bayt aynı bırakır, dosya yokken oluşturmaz; önceki sürümün dosyasıyla çalışır; mevcut 100 izin testinin beklentileri değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
