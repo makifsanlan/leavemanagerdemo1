@@ -60,8 +60,8 @@ Karar (kullanıcı, 2026-12-29): yalnız yönetici iptal eder; başlamış ve ge
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 1 / 0 / 0 (VERIFY turu dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
