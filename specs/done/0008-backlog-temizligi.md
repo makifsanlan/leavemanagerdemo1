@@ -1,6 +1,6 @@
 # Spec 0008 — backlog-temizligi (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0008-plan.md`
 - Self-critique: done
@@ -13,12 +13,12 @@
 çıktısındaki gün sayısının eklenen tatilleri hesaba kattığını koruyan test yok. Bu iş ikisini kapatır.
 
 ## Changed behavior
-- [ ] CB-1 — `@anewdev/create-anew` paketi `dist/leave.cjs` dosyasını içermez; `dist/anew.cjs`, `README.md` ve `package.json` pakette kalır.
+- [x] CB-1 — `@anewdev/create-anew` paketi `dist/leave.cjs` dosyasını içermez; `dist/anew.cjs`, `README.md` ve `package.json` pakette kalır.
 
 ## Preserved behavior
-- [ ] PB-1 — `npm --prefix cli run build` iki dosyayı da üretir ve `node cli/dist/leave.cjs` depo içinde bugünkü gibi çalışır.
-- [ ] PB-2 — Bekleyen talebin gün sayısı `request list` ve `request history` çıktısında eklenen tatili hesaba katar; bu artık testle korunur (B-5). Ürün davranışı değişmez.
-- [ ] PB-3 — Mevcut 87 izin testinin beklentileri değişmeden geçer.
+- [x] PB-1 — `npm --prefix cli run build` iki dosyayı da üretir ve `node cli/dist/leave.cjs` depo içinde bugünkü gibi çalışır.
+- [x] PB-2 — Bekleyen talebin gün sayısı `request list` ve `request history` çıktısında eklenen tatili hesaba katar; bu artık testle korunur (B-5). Ürün davranışı değişmez.
+- [x] PB-3 — Mevcut 87 izin testinin beklentileri değişmeden geçer.
 
 ## Out of scope
 - İzin uygulamasını ayrı bir paket olarak yayımlamak veya `leave` komutunu kurulabilir yapmak.
@@ -27,7 +27,7 @@
 - Bakiye hesabı ve yetki kuralları: değişmez, bu yüzden hassas alan işaretlenmedi.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-*
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-*
+- [x] Spec moved to `specs/done/` (immutable there)
