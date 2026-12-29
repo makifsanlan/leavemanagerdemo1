@@ -128,3 +128,15 @@ test('without data, reading or a refused holiday command creates no file', t => 
   assert.equal(leave('holiday', 'add', '--date', '2026-06-03', '--name', 'Ad').code, 0);
   assert.equal(leave('employee', 'list').out, 'Kayıtlı çalışan bulunamadı.');
 });
+
+test('PB-2 (spec 0008): list and history count an added holiday in a pending request', t => {
+  const { leave } = workspace(t, PREVIOUS);
+  const line = (days: number) => `yeni | ayse | 2026-06-12 – 2026-06-15 (${days} gün) | Diğer | Beklemede`;
+  const assertDays = (days: number) => {
+    assert.equal(leave('request', 'list', '--manager', 'mgr-1').out, line(days));
+    assert.equal(leave('request', 'history', '--employee', 'ayse').out.split('\n')[1], line(days));
+  };
+  assertDays(2);
+  assert.equal(leave('holiday', 'add', '--date', '2026-06-12', '--name', 'Ek tatil').code, 0);
+  assertDays(1);
+});

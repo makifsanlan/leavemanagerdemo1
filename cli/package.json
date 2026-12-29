@@ -9,7 +9,7 @@
     "anew": "dist/anew.cjs"
   },
   "files": [
-    "dist",
+    "dist/anew.cjs",
     "README.md"
   ],
   "publishConfig": {
