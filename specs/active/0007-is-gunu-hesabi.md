@@ -63,8 +63,8 @@ Karar (kullanıcı, 2026-12-29): cumartesi izin gününden sayılmaz.
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 3 / 1 (VERIFY turu dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
