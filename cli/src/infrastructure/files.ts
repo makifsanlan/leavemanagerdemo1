@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 export function isMissing(e: unknown): boolean {
   return e instanceof Error && 'code' in e && e.code === 'ENOENT';
@@ -9,6 +9,16 @@ export function readIfExists(file: string): Buffer | undefined {
     return readFileSync(file);
   } catch (e) {
     if (isMissing(e)) return undefined;
+    throw e;
+  }
+}
+
+/** Var olan dosyanın tek gerçek yolu; aynı dosyanın başka adı (kısa ad, bağlantı) hesap dosyasını gizleyemesin. */
+export function realPath(file: string): string {
+  try {
+    return realpathSync.native(file);
+  } catch (e) {
+    if (isMissing(e)) return file;
     throw e;
   }
 }

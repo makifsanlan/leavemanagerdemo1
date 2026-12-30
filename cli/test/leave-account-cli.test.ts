@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
@@ -63,8 +63,8 @@ function workspace(t: TestContext) {
   const accountFile = `${file}.accounts.json`;
   writeFileSync(file, JSON.stringify(DATA));
   /** Her kişi kendi oturum dosyasını kullanır, ayrı bilgisayardaymış gibi. */
-  const as = (person: string) => (args: string[], ...passwords: string[]) => new Promise<Ran>((resolve, reject) => {
-    const env = { ...process.env, LEAVE_DATA_FILE: file, LEAVE_SESSION_FILE: path.join(dir, `session-${person}.json`) };
+  const as = (person: string, dataFile = file) => (args: string[], ...passwords: string[]) => new Promise<Ran>((resolve, reject) => {
+    const env = { ...process.env, LEAVE_DATA_FILE: dataFile, LEAVE_SESSION_FILE: path.join(dir, `session-${person}.json`) };
     const child = spawn(process.execPath, ['--import', TSX, CLI, ...args], { cwd: dir, env, windowsHide: true, timeout: 60_000 });
     let out = '';
     let err = '';
@@ -132,6 +132,20 @@ test('AC-3: after setup every data and account command needs a login', async t =
   assert.match(await ok(as('guest')(['logout'])), /Açık oturum yok/);
   assert.match(await ok(as('hr-1')(['logout'])), /Çıkış yapıldı/);
   await refuseAll([as('hr-1')(['employee', 'list'])], /Giriş yapın/);
+});
+
+test('AC-3, AC-8: another name of the data file does not bypass the login', async t => {
+  const { dir, file, as, setup, data } = workspace(t);
+  await setup();
+  const before = data();
+  let alias = `${file}::$DATA`; // Windows'ta aynı dosyanın başka yazımı; bağlantı açmak orada yetki ister.
+  if (process.platform !== 'win32') {
+    mkdirSync(path.join(dir, 'other'));
+    alias = path.join(dir, 'other', 'link.json');
+    symlinkSync(file, alias);
+  }
+  await refuseAll([['employee', 'list'], ['request', 'approve', 'leave-1', '--manager', 'mgr-1']].map(args => as('guest', alias)(args)), /Giriş yapın/);
+  assert.equal(data(), before);
 });
 
 test('AC-5, AC-6: a temporary password allows only changing it; account commands are for HR', async t => {

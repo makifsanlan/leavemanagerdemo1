@@ -10,6 +10,7 @@ import { parseRole, ROLES } from './domain/account.ts';
 import type { Account } from './domain/account.ts';
 import { LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
 import type { Employee, Holiday, LeaveRequest } from './domain/leave.ts';
+import { realPath } from './infrastructure/files.ts';
 import { JsonAccountStore } from './infrastructure/json-account-store.ts';
 import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
 import { ScryptHasher } from './infrastructure/scrypt-hasher.ts';
@@ -378,7 +379,7 @@ async function main(argv: string[]): Promise<number> {
   try {
     console.log(await execute(
       argv,
-      process.env.LEAVE_DATA_FILE || path.resolve('.leave', 'data.json'),
+      realPath(process.env.LEAVE_DATA_FILE || path.resolve('.leave', 'data.json')),
       process.env.LEAVE_SESSION_FILE || path.join(os.homedir(), '.leave', 'session.json')
     ));
     return 0;
