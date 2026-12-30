@@ -44,6 +44,10 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 - Ekip, çalışanın güncel yöneticisine göredir; izni eski yönetici onaylamış olsa da çalışan yeni ekibinde görünür.
 - Bekleyen gün bakiyeden düşülmez, ayrı gösterilir.
 
+## Yedek Kuralları
+- Veriyi değiştiren her işlemden önce verinin yedeği alınır; yedek alınamazsa işlem yapılmaz.
+- Geri yükleme bütün veriyi yedekteki haline döndürür, tek kayıt geri alınamaz; önceki durum yeni yedek olur.
+
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
 - **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir. Bekleyen talebi yalnız sahibi, onaylanmış izni yalnız yöneticisi iptal edebilir.

@@ -18,12 +18,14 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 | Katman | Yer |
 |---|---|
 | Domain | `cli/src/domain/leave.ts` — tipler, hata sınıfları, tarih ve gün kuralları |
-| Application | `cli/src/application/` — `LeaveService` ve `LeaveRepository` arayüzü |
+| Application | `cli/src/application/` — `LeaveService`, `LeaveRepository` ve `BackupStore` arayüzleri |
 | Infrastructure | `cli/src/infrastructure/` — JSON dosyası ve bellek içi depo |
 | Interface | `cli/src/leave-cli.ts` — `leave` komutu |
 
 - **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye, talep durumu ve
   elle yapılan bakiye değişikliklerinin geçmişi ve eklenen tatiller tek yazmada birlikte saklanır.
   Sabit ulusal tatiller domain katmanındadır, dosyaya yazılmaz.
+- **Yedek:** Depo, var olan dosyayı her kayıttan önce `<veri dosyası>.backups/` klasörüne kopyalar ve en yeni 20 yedeği
+  tutar. Geri yükleme aynı yoldan yazar, böylece kendisi de yedeklenir.
 - **Bilinen sınırlar:** `--manager` ve iptalde `--employee` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
   komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.

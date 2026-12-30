@@ -67,6 +67,8 @@ node cli/dist/leave.cjs holiday list --year 2026
 node cli/dist/leave.cjs holiday remove --date 2026-05-27
 node cli/dist/leave.cjs report absences --start 2026-06-01 --end 2026-06-30
 node cli/dist/leave.cjs report balances --manager mgr-1
+node cli/dist/leave.cjs backup list
+node cli/dist/leave.cjs backup restore --id <yedek>
 ```
 
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
@@ -99,4 +101,10 @@ node cli/dist/leave.cjs report balances --manager mgr-1
 - `report absences` aralığa en az bir günü düşen onaylanmış izinleri gösterir; gün sayısı iznin tamamınındır.
   `report balances` kalan bakiyeyi ve henüz düşülmemiş bekleyen günleri gösterir. `--manager` verilirse yalnız güncel
   yöneticisi o olan çalışanlar görünür. Raporlar veriyi değiştirmez.
+- Veriyi değiştiren her komut önce dosyanın kopyasını `<veri dosyası>.backups` klasörüne alır (varsayılan:
+  `.leave/data.json.backups/`); en yeni 20 yedek tutulur. Yedek alınamazsa komut hata verir ve veri değişmez.
+- `backup restore` dosyanın tamamını değiştirir: yedekten sonraki talepler, onaylar, çalışanlar, tatiller ve bakiyeler
+  birlikte geri gider. Önceki durum yeni yedek olarak saklanır; ona dönerek geri yüklemeyi geri alabilirsiniz.
+- Yedekler de kişisel veri içerir: `LEAVE_DATA_FILE` ile başka yer seçerseniz yedek klasörünü de koruyun ve git'e
+  eklemeyin. Yedekler aynı disktedir, disk arızasına karşı korumaz.
 - `--manager` ve iptalde `--employee` beyana dayanır; bu sürümde kimlik doğrulama yoktur.

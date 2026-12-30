@@ -44,7 +44,7 @@ test('AC-1, AC-3, AC-4: create, list, approve and balance across processes', t =
   assert.match(approved.out, /onaylandı[\s\S]*Tamamlandı/);
   assert.match(leave(['balance', '--employee', 'emp-1']).out, /: 12 gün/);
   assert.match(leave(['request', 'list', '--manager', 'mgr-1']).out, /Bekleyen izin talebi bulunamadı/);
-  assert.deepEqual(readdirSync(path.join(dir, '.leave')), ['data.json']);
+  assert.deepEqual(readdirSync(path.join(dir, '.leave')), ['data.json', 'data.json.backups']);
 });
 
 test('AC-2: insufficient balance prints an error, exits 1 and stores nothing', t => {
