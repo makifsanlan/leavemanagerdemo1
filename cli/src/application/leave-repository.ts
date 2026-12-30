@@ -17,6 +17,21 @@ export interface LeaveRepository {
   hasSavedData(): boolean;
 }
 
+export interface Backup {
+  id: string;
+  takenAt: Date;
+  /** Yedek okunamıyorsa bulunmaz. */
+  counts?: { employees: number; requests: number };
+}
+
+/** Yedekler her kayıttan önce kendiliğinden alınır. */
+export interface BackupStore {
+  /** En yeniden eskiye. */
+  listBackups(): Backup[];
+  /** Verinin tamamını yedekteki haline döndürür; önceki durumun yedeğinin kimliğini verir, veri yoksa undefined. */
+  restoreBackup(id: string): string | undefined;
+}
+
 /** Henüz veri yokken kullanılan örnek başlangıç verisi. */
 export function initialLeaveData(): LeaveData {
   return {

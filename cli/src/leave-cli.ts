@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
+import type { Backup, BackupStore } from './application/leave-repository.ts';
 import { LeaveService } from './application/leave-service.ts';
 import { LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
 import type { Employee, Holiday, LeaveRequest } from './domain/leave.ts';
@@ -24,6 +25,8 @@ const HELP = `leave — izin talebi yönetimi
   leave report absences --start <YYYY-AA-GG> --end <YYYY-AA-GG> [--manager <id>]
   leave report balances [--manager <id>]
   leave balance --employee <id>
+  leave backup list
+  leave backup restore --id <yedek>
 
 İzin türleri: ${LEAVE_TYPES.join(', ')}
 Veri dosyası: .leave/data.json (LEAVE_DATA_FILE ile değiştirilebilir)`;
@@ -34,7 +37,7 @@ interface Command {
   required: string[];
   optional?: string[];
   takesRequestId?: boolean;
-  run: (service: LeaveService, values: Values, requestId: string) => string;
+  run: (service: LeaveService, values: Values, requestId: string, backups: BackupStore) => string;
 }
 
 function describe(service: LeaveService, ...requests: LeaveRequest[]): string {
@@ -52,6 +55,12 @@ const describeHoliday = (h: Holiday): string => `${h.date} | ${h.name}`;
 
 function describeEmployee(e: Employee): string {
   return `${e.id} | ${e.name} | ${e.leaveBalance} gün | yönetici: ${e.managerId ?? '—'}`;
+}
+
+// sv-SE, yerel saati YYYY-AA-GG SS:DD:SS biçiminde yazar.
+function describeBackup({ id, takenAt, counts }: Backup): string {
+  const content = counts ? `${counts.employees} çalışan | ${counts.requests} talep` : 'bozuk';
+  return `${id} | ${takenAt.toLocaleString('sv-SE')} | ${content}`;
 }
 
 // Number('1e2') ve Number('0x10') da sayı verir; yalnız rakam kabul edilir.
@@ -174,11 +183,23 @@ const COMMANDS: Record<string, Command> = {
       if (!employee) throw new NotFoundError(`Çalışan bulunamadı: ${v.employee}`);
       return `${employee.name}: ${employee.leaveBalance} gün`;
     }
+  },
+  'backup list': {
+    required: [],
+    run: (_service, _v, _id, backups) => backups.listBackups().map(describeBackup).join('\n') || 'Yedek bulunamadı.'
+  },
+  'backup restore': {
+    required: ['id'],
+    run: (_service, v, _id, backups) => {
+      const previous = backups.restoreBackup(v.id!);
+      return `Yedek geri yüklendi: ${v.id}\n`
+        + (previous === undefined ? 'Veri dosyası olmadığı için yeni yedek alınmadı.' : `Önceki durumun yedeği: ${previous}`);
+    }
   }
 };
 
 function execute(argv: string[], dataFile: string): string {
-  const name = ['request', 'employee', 'holiday', 'report'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const name = ['request', 'employee', 'holiday', 'report', 'backup'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 
@@ -188,7 +209,8 @@ function execute(argv: string[], dataFile: string): string {
   if (positionals.length !== (command.takesRequestId ? 1 : 0)) {
     throw new ValidationError(command.takesRequestId ? 'Tek bir talep kimliği verin.' : `Beklenmeyen değer: ${positionals.join(' ')}`);
   }
-  return command.run(new LeaveService(new JsonLeaveRepository(dataFile)), values, positionals[0] ?? '');
+  const repository = new JsonLeaveRepository(dataFile);
+  return command.run(new LeaveService(repository), values, positionals[0] ?? '', repository);
 }
 
 function parseOptions(args: string[], command: Command): { values: Values; positionals: string[] } {

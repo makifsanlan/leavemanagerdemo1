@@ -1,26 +1,29 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
-import type { LeaveData, LeaveRepository } from '../application/leave-repository.ts';
-import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, validateHoliday, validateReason } from '../domain/leave.ts';
+import type { Backup, BackupStore, LeaveData, LeaveRepository } from '../application/leave-repository.ts';
+import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, NotFoundError, validateHoliday, validateReason } from '../domain/leave.ts';
 
 export class DataFileError extends LeaveError {}
+export class BackupError extends LeaveError {}
 
-export class JsonLeaveRepository implements LeaveRepository {
+const MAX_BACKUPS = 20;
+
+export class JsonLeaveRepository implements LeaveRepository, BackupStore {
   private readonly file: string;
+  private readonly backupDir: string;
 
   constructor(file: string) {
     this.file = file;
+    this.backupDir = `${file}.backups`;
   }
 
   public load(): LeaveData {
-    let bytes: Buffer;
-    try {
-      bytes = readFileSync(this.file);
-    } catch (e) {
-      if (e instanceof Error && 'code' in e && e.code === 'ENOENT') return initialLeaveData();
-      throw e;
-    }
+    const bytes = readIfExists(this.file);
+    return bytes === undefined ? initialLeaveData() : this.parse(bytes);
+  }
+
+  private parse(bytes: Buffer): LeaveData {
     const text = this.decode(bytes);
     let data: unknown;
     try {
@@ -50,16 +53,121 @@ export class JsonLeaveRepository implements LeaveRepository {
   }
 
   public save(data: LeaveData): void {
-    mkdirSync(path.dirname(this.file), { recursive: true });
-    // Yarım kalan bir yazma asıl dosyayı bozmasın diye önce geçici dosyaya yazılır.
-    const temp = `${this.file}.${process.pid}.tmp`;
+    this.replaceFile(`${JSON.stringify(data, null, 2)}\n`);
+  }
+
+  public listBackups(): Backup[] {
+    return this.backupIds().reverse().map(id => {
+      const takenAt = backupTime(id);
+      try {
+        const { employees, requests } = this.parse(readFileSync(this.backupPath(id)));
+        return { id, takenAt, counts: { employees: employees.length, requests: requests.length } };
+      } catch {
+        return { id, takenAt };
+      }
+    });
+  }
+
+  public restoreBackup(id: string): string | undefined {
+    // Yalnız listedeki kimlik kabul edilir; klasör dışını gösteren bir yol dosyaya hiç ulaşmaz.
+    if (!this.backupIds().includes(id)) throw new NotFoundError(`Yedek bulunamadı: ${id}`);
+    // İçerik önce belleğe alınır: seçilen yedek en eskisiyse kayıttan sonra silinir.
+    let bytes: Buffer;
     try {
-      writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`);
-      renameSync(temp, this.file);
+      bytes = readFileSync(this.backupPath(id));
+      this.parse(bytes);
+    } catch {
+      throw new BackupError(`Yedek bozuk, geri yüklenmedi: ${id}`);
+    }
+    return this.replaceFile(bytes);
+  }
+
+  /** Var olan dosyayı yedekleyip yenisini yazar; yedeğin kimliğini, dosya yoksa undefined döndürür. */
+  private replaceFile(content: string | Buffer): string | undefined {
+    mkdirSync(path.dirname(this.file), { recursive: true });
+    const backup = this.backUp();
+    try {
+      writeAtomically(this.file, content);
     } catch (e) {
-      rmSync(temp, { force: true });
+      if (backup !== undefined) rmSync(this.backupPath(backup), { force: true });
       throw e;
     }
+    this.pruneBackups();
+    return backup;
+  }
+
+  private backUp(): string | undefined {
+    try {
+      const bytes = readIfExists(this.file);
+      if (bytes === undefined) return undefined;
+      mkdirSync(this.backupDir, { recursive: true });
+      // Aynı anda alınan ya da saat geri alındıktan sonraki yedek de en yeni sayılmalıdır.
+      const newest = this.backupIds().at(-1);
+      const time = Math.max(Date.now(), newest === undefined ? 0 : backupTime(newest).getTime() + 1);
+      const id = new Date(time).toISOString().replace(/[-:.]/g, '');
+      writeAtomically(this.backupPath(id), bytes);
+      return id;
+    } catch (e) {
+      throw new BackupError(`Yedek alınamadı, veri değiştirilmedi: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private pruneBackups(): void {
+    try {
+      for (const id of this.backupIds().slice(0, -MAX_BACKUPS)) rmSync(this.backupPath(id), { force: true });
+    } catch {
+      // Veri yazıldı; silinemeyen eski yedek komutu başarısız göstermez, sonraki kayıtta yeniden denenir.
+    }
+  }
+
+  /** Eskiden yeniye; klasördeki başka dosyalar atlanır. */
+  private backupIds(): string[] {
+    let names: string[];
+    try {
+      names = readdirSync(this.backupDir);
+    } catch (e) {
+      if (isMissing(e)) return [];
+      throw e;
+    }
+    return names
+      .filter(n => /^\d{8}T\d{9}Z\.json$/.test(n))
+      .map(n => n.slice(0, -'.json'.length))
+      .filter(id => !Number.isNaN(backupTime(id).getTime()))
+      .sort();
+  }
+
+  private backupPath(id: string): string {
+    return path.join(this.backupDir, `${id}.json`);
+  }
+}
+
+/** Kimlik, UTC zamanın ayraçsız yazımıdır: 20261230T101502123Z. */
+function backupTime(id: string): Date {
+  return new Date(id.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)(\d{3})Z$/, '$1-$2-$3T$4:$5:$6.$7Z'));
+}
+
+function isMissing(e: unknown): boolean {
+  return e instanceof Error && 'code' in e && e.code === 'ENOENT';
+}
+
+function readIfExists(file: string): Buffer | undefined {
+  try {
+    return readFileSync(file);
+  } catch (e) {
+    if (isMissing(e)) return undefined;
+    throw e;
+  }
+}
+
+/** Yarım kalan bir yazma asıl dosyayı bozmasın diye önce geçici dosyaya yazılır. */
+function writeAtomically(file: string, content: string | Buffer): void {
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, content);
+    renameSync(temp, file);
+  } catch (e) {
+    rmSync(temp, { force: true });
+    throw e;
   }
 }
 
