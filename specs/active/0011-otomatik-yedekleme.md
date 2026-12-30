@@ -41,27 +41,27 @@ değiştiren her komuttan önce dosyanın kopyasını kendiliğinden saklar ve s
 - Kapsam dışı: başka diske veya buluta kopyalama, şifreleme, elle yedek alma komutu, yedek sayısını ayarlama, tek kaydı geri alma.
 
 ## Acceptance criteria
-- [ ] AC-1 — Veri dosyası varken veriyi değiştiren her komut (çalışan ekleme ve güncelleme; talep açma, onaylama, reddetme, iptal ve yönetici iptali; tatil ekleme ve silme) tam bir yeni yedek bırakır; yedek, dosyanın komuttan önceki haliyle bayt bayt aynıdır.
-- [ ] AC-2 — Salt okunur, reddedilen ve hatalı komutlar ile veri dosyasını ilk kez oluşturan komut yedek bırakmaz.
-- [ ] AC-3 — 20. yedekten sonra hiçbiri silinmez, 21.'de yalnız en eskisi silinir; yedek klasöründeki başka dosyalara dokunulmaz.
-- [ ] AC-4 — Yedek alınamazsa komut hata verir (çıkış kodu 1), veri dosyası bayt bayt aynı kalır.
-- [ ] AC-5 — `backup list` yedekleri en yeniden eskiye kimlik, zaman, çalışan ve talep sayısıyla gösterir; bozuk yedeği "bozuk" diye belirtir ve diğerlerini göstermeyi sürdürür; yedek yoksa bilgi mesajı verir (çıkış kodu 0) ve klasör oluşturmaz.
-- [ ] AC-6 — `backup restore` veri dosyasını seçilen yedekle bayt bayt aynı yapar; bakiyeler ve talepler o anki haline döner. Önceki durum yeni yedek olarak saklanır ve ona dönülerek geri yükleme geri alınabilir; seçilen yedek 20 yedeğin en eskisiyken de çalışır.
-- [ ] AC-7 — Geri yükleme veri dosyası bozukken (bozuk hali de saklanır) ve yokken çalışır. Bilinmeyen kimlik, yedek klasörü dışını gösteren kimlik, eksik `--id` ve bozuk yedek hata verir (çıkış kodu 1); veri dosyası ve yedekler değişmez.
-- [ ] AC-8 — Önceki sürümün dosyası yedeklenip geri yüklenebilir; mevcut 112 izin testi, Constraints'te yazılan tek satır dışında değişmeden geçer.
+- [x] AC-1 — Veri dosyası varken veriyi değiştiren her komut (çalışan ekleme ve güncelleme; talep açma, onaylama, reddetme, iptal ve yönetici iptali; tatil ekleme ve silme) tam bir yeni yedek bırakır; yedek, dosyanın komuttan önceki haliyle bayt bayt aynıdır.
+- [x] AC-2 — Salt okunur, reddedilen ve hatalı komutlar ile veri dosyasını ilk kez oluşturan komut yedek bırakmaz.
+- [x] AC-3 — 20. yedekten sonra hiçbiri silinmez, 21.'de yalnız en eskisi silinir; yedek klasöründeki başka dosyalara dokunulmaz.
+- [x] AC-4 — Yedek alınamazsa komut hata verir (çıkış kodu 1), veri dosyası bayt bayt aynı kalır.
+- [x] AC-5 — `backup list` yedekleri en yeniden eskiye kimlik, zaman, çalışan ve talep sayısıyla gösterir; bozuk yedeği "bozuk" diye belirtir ve diğerlerini göstermeyi sürdürür; yedek yoksa bilgi mesajı verir (çıkış kodu 0) ve klasör oluşturmaz.
+- [x] AC-6 — `backup restore` veri dosyasını seçilen yedekle bayt bayt aynı yapar; bakiyeler ve talepler o anki haline döner. Önceki durum yeni yedek olarak saklanır ve ona dönülerek geri yükleme geri alınabilir; seçilen yedek 20 yedeğin en eskisiyken de çalışır.
+- [x] AC-7 — Geri yükleme veri dosyası bozukken (bozuk hali de saklanır) ve yokken çalışır. Bilinmeyen kimlik, yedek klasörü dışını gösteren kimlik, eksik `--id` ve bozuk yedek hata verir (çıkış kodu 1); veri dosyası ve yedekler değişmez.
+- [x] AC-8 — Önceki sürümün dosyası yedeklenip geri yüklenebilir; mevcut 112 izin testi, Constraints'te yazılan tek satır dışında değişmeden geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 2 / 1 / 0 (VERIFY turu dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
