@@ -1,10 +1,21 @@
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
+import { authorize } from './application/access-policy.ts';
+import type { Access } from './application/access-policy.ts';
+import { AccountService } from './application/account-service.ts';
 import type { Backup, BackupStore } from './application/leave-repository.ts';
 import { LeaveService } from './application/leave-service.ts';
+import { parseRole, ROLES } from './domain/account.ts';
+import type { Account } from './domain/account.ts';
 import { LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
 import type { Employee, Holiday, LeaveRequest } from './domain/leave.ts';
+import { JsonAccountStore } from './infrastructure/json-account-store.ts';
 import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
+import { ScryptHasher } from './infrastructure/scrypt-hasher.ts';
+import { SessionFile } from './infrastructure/session-file.ts';
+import { passwordReader } from './password-prompt.ts';
+import type { AskPassword } from './password-prompt.ts';
 
 const HELP = `leave — izin talebi yönetimi
 
@@ -27,17 +38,39 @@ const HELP = `leave — izin talebi yönetimi
   leave balance --employee <id>
   leave backup list
   leave backup restore --id <yedek>
+  leave setup --id <id>
+  leave login --id <id>
+  leave logout
+  leave account add --id <id> --role <rol>
+  leave account list
+  leave account reset --id <id>
+  leave account remove --id <id>
+  leave account password
+
+Kurulumdan (setup) sonra her komut giriş ister; --employee ve --manager yazılmazsa giriş yapan kişi geçerlidir.
+Parola gizli sorulur; betikler --password-stdin ile girdiden satır satır verebilir.
+Roller: ${ROLES.join(', ')}
 
 İzin türleri: ${LEAVE_TYPES.join(', ')}
 Veri dosyası: .leave/data.json (LEAVE_DATA_FILE ile değiştirilebilir)`;
 
 type Values = Record<string, string | undefined>;
 
+interface Auth {
+  accounts: AccountService;
+  ask: AskPassword;
+  /** Giriş yapan kişi; yalnız giriş isteyen komutlarda vardır. */
+  account?: Account;
+}
+
 interface Command {
+  /** Zorunludur: kuralı yazılmamış komut derlenmez. */
+  access: Access;
   required: string[];
   optional?: string[];
   takesRequestId?: boolean;
-  run: (service: LeaveService, values: Values, requestId: string, backups: BackupStore) => string;
+  asksPassword?: boolean;
+  run: (service: LeaveService, values: Values, requestId: string, backups: BackupStore, auth: Auth) => string | Promise<string>;
 }
 
 function describe(service: LeaveService, ...requests: LeaveRequest[]): string {
@@ -63,11 +96,20 @@ function describeBackup({ id, takenAt, counts }: Backup): string {
   return `${id} | ${takenAt.toLocaleString('sv-SE')} | ${content}`;
 }
 
+const describeAccount = (a: Account): string => `${a.id} | ${a.role}${a.temporary ? ' | geçici parola' : ''}`;
+
+async function askTwice(ask: AskPassword, label: string): Promise<string> {
+  const password = await ask(label);
+  if (await ask(`${label} (tekrar)`) !== password) throw new ValidationError('Parolalar uyuşmuyor.');
+  return password;
+}
+
 // Number('1e2') ve Number('0x10') da sayı verir; yalnız rakam kabul edilir.
 const parseBalance = (text: string): number => (/^\d+$/.test(text) ? Number(text) : NaN);
 
 const COMMANDS: Record<string, Command> = {
   'employee add': {
+    access: 'login',
     required: ['id', 'name', 'email', 'balance', 'manager'],
     run: (service, v) => {
       const employee = service.registerEmployee({
@@ -81,10 +123,12 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'employee list': {
+    access: 'login',
     required: [],
     run: service => service.listEmployees().map(describeEmployee).join('\n') || 'Kayıtlı çalışan bulunamadı.'
   },
   'employee update': {
+    access: 'login',
     required: ['id'],
     optional: ['name', 'email', 'manager', 'balance', 'reason'],
     run: (service, v) => {
@@ -99,12 +143,14 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'employee history': {
+    access: 'login',
     required: ['id'],
     run: (service, v) => service.getBalanceHistory(v.id!)
       .map(c => `${c.changedAt} | ${c.previousBalance} → ${c.newBalance} gün | ${c.reason}`)
       .join('\n') || 'Bakiye değişikliği bulunamadı.'
   },
   'request create': {
+    access: 'self',
     required: ['employee', 'start', 'end', 'type'],
     run: (service, v) => {
       const request = service.createLeaveRequest(v.employee!, v.start!, v.end!, parseLeaveType(v.type!));
@@ -112,32 +158,38 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'request list': {
+    access: 'manager',
     required: ['manager'],
     run: (service, v) => {
       return describe(service, ...service.getPendingRequests(v.manager)) || 'Bekleyen izin talebi bulunamadı.';
     }
   },
   'request approve': {
+    access: 'manager',
     required: ['manager'],
     takesRequestId: true,
     run: (service, v, id) => `İzin talebi onaylandı.\n${describe(service, service.approveRequest(id, v.manager!))}`
   },
   'request reject': {
+    access: 'manager',
     required: ['manager'],
     optional: ['reason'],
     takesRequestId: true,
     run: (service, v, id) => `İzin talebi reddedildi.\n${describe(service, service.rejectRequest(id, v.manager!, v.reason))}`
   },
   'request cancel': {
+    access: 'self',
     required: ['employee'],
     takesRequestId: true,
     run: (service, v, id) => `İzin talebi iptal edildi.\n${describe(service, service.cancelRequest(id, v.employee!))}`
   },
   'request history': {
+    access: 'view',
     required: ['employee'],
     run: (service, v) => describe(service, ...service.getEmployeeRequests(v.employee!)) || 'İzin talebi bulunamadı.'
   },
   'request revoke': {
+    access: 'manager',
     required: ['manager', 'reason'],
     takesRequestId: true,
     run: (service, v, id) => {
@@ -146,18 +198,22 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'holiday add': {
+    access: 'login',
     required: ['date', 'name'],
     run: (service, v) => `Tatil eklendi.\n${describeHoliday(service.addHoliday(v.date!, v.name!))}`
   },
   'holiday list': {
+    access: 'login',
     required: ['year'],
     run: (service, v) => service.listHolidays(v.year!).map(describeHoliday).join('\n')
   },
   'holiday remove': {
+    access: 'login',
     required: ['date'],
     run: (service, v) => `Tatil silindi.\n${describeHoliday(service.removeHoliday(v.date!))}`
   },
   'report absences': {
+    access: 'login',
     required: ['start', 'end'],
     optional: ['manager'],
     run: (service, v) => {
@@ -170,6 +226,7 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'report balances': {
+    access: 'login',
     required: [],
     optional: ['manager'],
     run: (service, v) => service.listBalances(v.manager)
@@ -177,6 +234,7 @@ const COMMANDS: Record<string, Command> = {
       .join('\n') || noEmployees(v.manager)
   },
   balance: {
+    access: 'view',
     required: ['employee'],
     run: (service, v) => {
       const employee = service.getEmployee(v.employee!);
@@ -185,32 +243,114 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'backup list': {
+    access: 'login',
     required: [],
     run: (_service, _v, _id, backups) => backups.listBackups().map(describeBackup).join('\n') || 'Yedek bulunamadı.'
   },
   'backup restore': {
+    access: 'login',
     required: ['id'],
     run: (_service, v, _id, backups) => {
       const previous = backups.restoreBackup(v.id!);
       return `Yedek geri yüklendi: ${v.id}\n`
         + (previous === undefined ? 'Veri dosyası olmadığı için yeni yedek alınmadı.' : `Önceki durumun yedeği: ${previous}`);
     }
+  },
+  setup: {
+    access: 'public',
+    required: ['id'],
+    asksPassword: true,
+    run: async (_service, v, _id, _backups, { accounts, ask }) => {
+      accounts.assertNotSetUp();
+      const { id } = accounts.setUp(v.id!, await askTwice(ask, 'Parola'));
+      return `İK hesabı açıldı: ${id}\nBundan sonra her komut giriş ister: leave login --id ${id}`;
+    }
+  },
+  login: {
+    access: 'public',
+    required: ['id'],
+    asksPassword: true,
+    run: async (_service, v, _id, _backups, { accounts, ask }) => {
+      const { id, role, temporary, session } = accounts.login(v.id!, await ask('Parola'));
+      return `Giriş yapıldı: ${id} | ${role} | oturum bitişi: ${new Date(session.expiresAt).toLocaleString('sv-SE')}`
+        + (temporary ? '\nParolanız geçici. Önce değiştirin: leave account password' : '');
+    }
+  },
+  logout: {
+    access: 'public',
+    required: [],
+    run: (_service, _v, _id, _backups, { accounts }) => (accounts.logout() ? 'Çıkış yapıldı.' : 'Açık oturum yok.')
+  },
+  'account add': {
+    access: 'hr',
+    required: ['id', 'role'],
+    asksPassword: true,
+    run: async (service, v, _id, _backups, { accounts, ask, account }) => {
+      const role = parseRole(v.role!);
+      const password = await askTwice(ask, 'Geçici parola');
+      const added = accounts.addAccount(account!, v.id!, role, password, service.getEmployee(v.id!) !== undefined);
+      return `Hesap açıldı.\n${describeAccount(added)}`;
+    }
+  },
+  'account list': {
+    access: 'hr',
+    required: [],
+    run: (_service, _v, _id, _backups, { accounts, account }) => accounts.listAccounts(account!).map(describeAccount).join('\n')
+  },
+  'account reset': {
+    access: 'hr',
+    required: ['id'],
+    asksPassword: true,
+    run: async (_service, v, _id, _backups, { accounts, ask, account }) =>
+      `Parola sıfırlandı.\n${describeAccount(accounts.resetPassword(account!, v.id!, await askTwice(ask, 'Geçici parola')))}`
+  },
+  'account remove': {
+    access: 'hr',
+    required: ['id'],
+    run: (_service, v, _id, _backups, { accounts, account }) => `Hesap silindi: ${accounts.removeAccount(account!, v.id!).id}`
+  },
+  'account password': {
+    access: 'password',
+    required: [],
+    asksPassword: true,
+    run: async (_service, _v, _id, _backups, { accounts, ask, account }) => {
+      const old = await ask('Eski parola');
+      accounts.changePassword(account!, old, await askTwice(ask, 'Yeni parola'));
+      return `Parola değiştirildi. Yeniden giriş yapın: leave login --id ${account!.id}`;
+    }
   }
 };
 
-function execute(argv: string[], dataFile: string): string {
-  const name = ['request', 'employee', 'holiday', 'report', 'backup'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+async function execute(argv: string[], dataFile: string, sessionFile: string): Promise<string> {
+  const name = ['request', 'employee', 'holiday', 'report', 'backup', 'account'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 
-  const { values, positionals } = parseOptions(argv.slice(name.split(' ').length), command);
+  const args = argv.slice(name.split(' ').length);
+  const fromStdin = command.asksPassword === true && args.includes('--password-stdin');
+  const { values: given, positionals } = parseOptions(fromStdin ? args.filter(a => a !== '--password-stdin') : args, command);
+
+  const repository = new JsonLeaveRepository(dataFile);
+  const service = new LeaveService(repository);
+  const accounts = new AccountService(new JsonAccountStore(dataFile), new SessionFile(sessionFile), new ScryptHasher());
+  const { account, values } = identify(command.access, given, accounts, service);
+
   const missing = command.required.filter(o => !values[o]?.trim());
   if (missing.length) throw new ValidationError(`Eksik seçenek: ${missing.map(o => `--${o}`).join(', ')}`);
   if (positionals.length !== (command.takesRequestId ? 1 : 0)) {
     throw new ValidationError(command.takesRequestId ? 'Tek bir talep kimliği verin.' : `Beklenmeyen değer: ${positionals.join(' ')}`);
   }
-  const repository = new JsonLeaveRepository(dataFile);
-  return command.run(new LeaveService(repository), values, positionals[0] ?? '', repository);
+  const ask: AskPassword = command.asksPassword ? passwordReader(fromStdin) : () => Promise.reject(new Error('Bu komut parola sormaz.'));
+  return command.run(service, values, positionals[0] ?? '', repository, { accounts, ask, account });
+}
+
+/** Giriş yapan kişiyi bulur ve yetkisini denetler; kurulum yapılmadıysa veri komutları girişsiz çalışır. */
+function identify(access: Access, given: Values, accounts: AccountService, service: LeaveService): { account?: Account; values: Values } {
+  if (access === 'public') return { values: given };
+  if (access !== 'hr' && access !== 'password' && !accounts.isSetUp()) return { values: given };
+  const account = accounts.currentAccount();
+  const identity = authorize(account, access, given, id => service.getEmployee(id)?.managerId);
+  return { account, values: { ...given, ...identity } };
 }
 
 function parseOptions(args: string[], command: Command): { values: Values; positionals: string[] } {
@@ -230,13 +370,17 @@ function parseOptions(args: string[], command: Command): { values: Values; posit
   }
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   if (!argv.length || argv.includes('--help') || argv.includes('-h')) {
     console.log(HELP);
     return 0;
   }
   try {
-    console.log(execute(argv, process.env.LEAVE_DATA_FILE || path.resolve('.leave', 'data.json')));
+    console.log(await execute(
+      argv,
+      process.env.LEAVE_DATA_FILE || path.resolve('.leave', 'data.json'),
+      process.env.LEAVE_SESSION_FILE || path.join(os.homedir(), '.leave', 'session.json')
+    ));
     return 0;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
@@ -245,4 +389,4 @@ function main(argv: string[]): number {
   }
 }
 
-process.exitCode = main(process.argv.slice(2));
+void main(process.argv.slice(2)).then(code => { process.exitCode = code; });

@@ -1,8 +1,9 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import * as path from 'node:path';
 import { initialLeaveData } from '../application/leave-repository.ts';
 import type { Backup, BackupStore, LeaveData, LeaveRepository } from '../application/leave-repository.ts';
 import { countLeaveDays, LEAVE_STATUSES, LEAVE_TYPES, LeaveError, NotFoundError, validateHoliday, validateReason } from '../domain/leave.ts';
+import { isMissing, readIfExists, writeAtomically } from './files.ts';
 
 export class DataFileError extends LeaveError {}
 export class BackupError extends LeaveError {}
@@ -158,31 +159,6 @@ export class JsonLeaveRepository implements LeaveRepository, BackupStore {
 /** Kimlik, UTC zamanın ayraçsız yazımıdır: 20261230T101502123Z. */
 function backupTime(id: string): Date {
   return new Date(id.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)(\d{3})Z$/, '$1-$2-$3T$4:$5:$6.$7Z'));
-}
-
-function isMissing(e: unknown): boolean {
-  return e instanceof Error && 'code' in e && e.code === 'ENOENT';
-}
-
-function readIfExists(file: string): Buffer | undefined {
-  try {
-    return readFileSync(file);
-  } catch (e) {
-    if (isMissing(e)) return undefined;
-    throw e;
-  }
-}
-
-/** Yarım kalan bir yazma asıl dosyayı bozmasın diye önce geçici dosyaya yazılır. */
-function writeAtomically(file: string, content: string | Buffer): void {
-  const temp = `${file}.${process.pid}.tmp`;
-  try {
-    writeFileSync(temp, content);
-    renameSync(temp, file);
-  } catch (e) {
-    rmSync(temp, { force: true });
-    throw e;
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
