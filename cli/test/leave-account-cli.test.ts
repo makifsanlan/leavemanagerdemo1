@@ -229,6 +229,14 @@ test('AC-10, AC-11: restoring a backup keeps the passwords, and no file holds on
   }
 });
 
+test('AC-10: a password typed on the command line is refused and not repeated', async t => {
+  const { as } = workspace(t);
+  const r = await as('x')(['login', '--id', 'hr-1', PASSWORD]);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /parola komut satırına yazılmaz/);
+  assert.ok(!r.err.includes(PASSWORD));
+});
+
 test('AC-11: with a corrupt account file no data command runs and the file is kept', async t => {
   const { as, setup, data, accountFile } = workspace(t);
   await setup();

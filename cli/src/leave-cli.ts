@@ -338,6 +338,10 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
 
   const missing = command.required.filter(o => !values[o]?.trim());
   if (missing.length) throw new ValidationError(`Eksik seçenek: ${missing.map(o => `--${o}`).join(', ')}`);
+  if (command.asksPassword && positionals.length) {
+    // Değer parola olabilir; hata günlüğüne düşmesin.
+    throw new ValidationError('Beklenmeyen değer verildi; parola komut satırına yazılmaz.');
+  }
   if (positionals.length !== (command.takesRequestId ? 1 : 0)) {
     throw new ValidationError(command.takesRequestId ? 'Tek bir talep kimliği verin.' : `Beklenmeyen değer: ${positionals.join(' ')}`);
   }
