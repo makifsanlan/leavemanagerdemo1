@@ -73,10 +73,12 @@ test('AC-2: when the data cannot be written, the new backup is removed', t => {
   assert.equal(readFileSync(file, 'utf8'), text);
 });
 
-test('an old backup that cannot be removed does not fail the save', t => {
-  const { backups, repository, saveUpTo } = workspace(t);
+test('an old backup that cannot be removed fails neither the save nor the removal of the others', t => {
+  const { backups, repository, saveUpTo, ids } = workspace(t);
   saveUpTo(0, 1);
   mkdirSync(path.join(backups, '20000101T000000000Z.json'));
   saveUpTo(2, 21);
   assert.deepEqual(repository.load(), withBalance(21));
+  assert.equal(ids().length, 21);
+  assert.equal(ids()[20], '20000101T000000000Z');
 });

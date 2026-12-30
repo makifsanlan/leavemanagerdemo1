@@ -113,10 +113,19 @@ export class JsonLeaveRepository implements LeaveRepository, BackupStore {
   }
 
   private pruneBackups(): void {
+    // Veri yazıldı; silinemeyen eski yedek komutu başarısız göstermez, sonraki kayıtta yeniden denenir.
+    let old: string[];
     try {
-      for (const id of this.backupIds().slice(0, -MAX_BACKUPS)) rmSync(this.backupPath(id), { force: true });
+      old = this.backupIds().slice(0, -MAX_BACKUPS);
     } catch {
-      // Veri yazıldı; silinemeyen eski yedek komutu başarısız göstermez, sonraki kayıtta yeniden denenir.
+      return;
+    }
+    for (const id of old) {
+      try {
+        rmSync(this.backupPath(id), { force: true });
+      } catch {
+        // Biri silinemese de ötekiler silinir.
+      }
     }
   }
 
