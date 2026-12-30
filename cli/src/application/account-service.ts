@@ -86,6 +86,7 @@ export class AccountService {
   public addAccount(actor: Account, id: string, role: Role, password: string, isEmployee: boolean): Account {
     assertHr(actor);
     const account = this.createAccount(id, role, password, true);
+    this.assertStillHr(actor);
     const accounts = this.loadAccounts();
     if (accounts.some(a => a.id === id)) throw new ValidationError(`Bu hesap zaten var: ${id}`);
     if (role === 'Çalışan' && !isEmployee) throw new NotFoundError(`Çalışan bulunamadı: ${id}`);
@@ -101,6 +102,7 @@ export class AccountService {
   public resetPassword(actor: Account, id: string, password: string): Account {
     assertHr(actor);
     const passwordHash = this.hasher.hash(validatePassword(password));
+    this.assertStillHr(actor);
     const accounts = this.loadAccounts();
     const account = findAccount(accounts, id);
     account.passwordHash = passwordHash;
@@ -136,6 +138,15 @@ export class AccountService {
     delete account.session;
     this.accounts.save(accounts);
     this.sessions.clear();
+  }
+
+  /** Parola sorusu uzun süre açık kalabilir; yetki kayıttan hemen önce yeniden denetlenir. */
+  private assertStillHr(actor: Account): void {
+    const current = this.currentAccount();
+    if (current.id !== actor.id) {
+      throw new UnauthenticatedError('Bu sırada başka bir hesapla giriş yapıldı; işlem yapılmadı.');
+    }
+    assertHr(current);
   }
 
   private createAccount(id: string, role: Role, password: string, temporary: boolean): Account {
