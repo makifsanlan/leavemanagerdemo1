@@ -75,6 +75,11 @@ export class JsonLeaveRepository implements LeaveRepository, BackupStore {
     let bytes: Buffer;
     try {
       bytes = readFileSync(this.backupPath(id));
+    } catch (e) {
+      // Kilitli dosya sağlam olabilir; "bozuk" demek kullanıcıyı gereksiz yere daha eskisine döndürürdü.
+      throw new BackupError(`Yedek okunamadı, geri yüklenmedi: ${id} (${e instanceof Error ? e.message : String(e)})`);
+    }
+    try {
       this.parse(bytes);
     } catch {
       throw new BackupError(`Yedek bozuk, geri yüklenmedi: ${id}`);

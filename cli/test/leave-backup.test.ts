@@ -82,3 +82,16 @@ test('an old backup that cannot be removed fails neither the save nor the remova
   assert.equal(ids().length, 21);
   assert.equal(ids()[20], '20000101T000000000Z');
 });
+
+test('AC-7: a backup that cannot be read is not called broken, and nothing changes', t => {
+  const { file, backups, repository, saveUpTo, ids } = workspace(t);
+  saveUpTo(0, 1);
+  // Yedeğin yerinde klasör varken dosya okunamaz; kilitli dosya da aynı yoldan hata verir.
+  mkdirSync(path.join(backups, '20000101T000000000Z.json'));
+  const [before, text] = [ids(), readFileSync(file, 'utf8')];
+  assert.throws(() => repository.restoreBackup('20000101T000000000Z'), {
+    message: /^Yedek okunamadı, geri yüklenmedi: 20000101T000000000Z \(.+\)$/
+  });
+  assert.deepEqual(ids(), before);
+  assert.equal(readFileSync(file, 'utf8'), text);
+});
