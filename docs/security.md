@@ -12,3 +12,8 @@
 ## Yetkilendirme
 - İş mantığı katmanında yetki kontrolleri her zaman yapılmalıdır.
 - "En az yetki" prensibi uygulanır.
+- Her yeni `leave` komutu bir erişim kuralı seçer (`cli/src/application/access-policy.ts`).
+
+## Parola ve Oturum
+- Parola komut satırından alınmaz, ekrana, çıktıya veya hata mesajına yazılmaz; yalnız tuzlu `scrypt` özeti saklanır.
+- Oturum anahtarının dosyada yalnız özeti tutulur; oturum 8 saatte biter.

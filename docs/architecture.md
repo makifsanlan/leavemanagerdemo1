@@ -17,15 +17,19 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
 ## İzin Modülü (`cli/src/`)
 | Katman | Yer |
 |---|---|
-| Domain | `cli/src/domain/leave.ts` — tipler, hata sınıfları, tarih ve gün kuralları |
-| Application | `cli/src/application/` — `LeaveService`, `LeaveRepository` ve `BackupStore` arayüzleri |
-| Infrastructure | `cli/src/infrastructure/` — JSON dosyası ve bellek içi depo |
-| Interface | `cli/src/leave-cli.ts` — `leave` komutu |
+| Domain | `cli/src/domain/` — `leave.ts`: tipler, hata sınıfları, tarih ve gün kuralları; `account.ts`: rol, parola ve oturum kuralları |
+| Application | `cli/src/application/` — `LeaveService`, `AccountService`, erişim kuralları (`access-policy.ts`) ve depo arayüzleri |
+| Infrastructure | `cli/src/infrastructure/` — JSON dosyaları, bellek içi depo, oturum dosyası ve parola özeti (scrypt) |
+| Interface | `cli/src/leave-cli.ts` — `leave` komutu; `cli/src/password-prompt.ts` — gizli parola girişi |
 
 - **Veri:** `.leave/data.json` (çalışılan klasörde) ya da `LEAVE_DATA_FILE`. Bakiye, talep durumu ve
   elle yapılan bakiye değişikliklerinin geçmişi ve eklenen tatiller tek yazmada birlikte saklanır.
   Sabit ulusal tatiller domain katmanındadır, dosyaya yazılmaz.
 - **Yedek:** Depo, var olan dosyayı her kayıttan önce `<veri dosyası>.backups/` klasörüne kopyalar ve en yeni 20 yedeği
   tutar. Geri yükleme aynı yoldan yazar, böylece kendisi de yedeklenir.
-- **Bilinen sınırlar:** `--manager` ve iptalde `--employee` beyana dayanır, kimlik doğrulama yoktur. Aynı anda çalışan iki
-  komuttan son yazan kazanır; yerel ve tek kullanıcılı kullanım içindir.
+- **Hesap ve oturum:** Hesaplar `<veri dosyası>.accounts.json` dosyasındadır ve yedeğe girmez. Dosya yoksa kurulum yapılmamıştır,
+  komutlar girişsiz çalışır; bozuksa hiçbir veri komutu çalışmaz. Oturum anahtarı kullanıcının ev klasöründedir, hesap dosyası
+  yalnız özetini tutar.
+- **Erişim:** Her komut tanımı bir erişim kuralı taşır; komut çalışmadan önce denetlenir, `LeaveService` denetimleri de sürer.
+- **Bilinen sınırlar:** Dosyalara yazabilen biri girişi aşabilir. Çalışan, tatil, rapor ve yedek komutları role göre
+  kısıtlanmamıştır (0013). Aynı anda çalışan iki komuttan son yazan kazanır.

@@ -71,6 +71,19 @@ node cli/dist/leave.cjs backup list
 node cli/dist/leave.cjs backup restore --id <yedek>
 ```
 
+Hesaplar (isteğe bağlı; kurulumdan sonra her komut giriş ister):
+
+```sh
+node cli/dist/leave.cjs setup --id hr-1
+node cli/dist/leave.cjs login --id hr-1
+node cli/dist/leave.cjs account add --id mgr-1 --role Yönetici
+node cli/dist/leave.cjs account list
+node cli/dist/leave.cjs account reset --id mgr-1
+node cli/dist/leave.cjs account remove --id mgr-1
+node cli/dist/leave.cjs account password
+node cli/dist/leave.cjs logout
+```
+
 - İlk çalıştırma örnek çalışan `emp-1` (15 gün, yöneticisi `mgr-1`) ile başlar; veri `.leave/data.json`
   dosyasında saklanır (`LEAVE_DATA_FILE` ile değiştirilebilir).
 - Veri dosyasını elle düzenlerseniz BOM'suz UTF-8 olarak kaydedin; başka kodlamadaki dosya reddedilir ve
@@ -107,4 +120,18 @@ node cli/dist/leave.cjs backup restore --id <yedek>
   birlikte geri gider. Önceki durum yeni yedek olarak saklanır; ona dönerek geri yüklemeyi geri alabilirsiniz.
 - Yedekler de kişisel veri içerir: `LEAVE_DATA_FILE` ile başka yer seçerseniz yedek klasörünü de koruyun ve git'e
   eklemeyin. Yedekler aynı disktedir, disk arızasına karşı korumaz.
-- `--manager` ve iptalde `--employee` beyana dayanır; bu sürümde kimlik doğrulama yoktur.
+- **Kurulumdan önce** `--manager` ve `--employee` beyana dayanır. `setup` ilk İK hesabını açar; sonrasında izin talebi
+  komutları giriş yapan kişi adına çalışır, bu seçenekler yazılmayabilir, başkasının kimliği yazılırsa komut reddedilir.
+- Roller: Çalışan, Yönetici, İK. Herkes kendi talebini açar ve iptal eder. Onay, ret ve `request revoke` yalnız talebin
+  Yönetici rolündeki yöneticisinindir; İK onun yerine karar veremez. Bakiye ve talep geçmişini kişinin kendisi, güncel
+  yöneticisi ve İK görür. Hesapları yalnız İK yönetir.
+- İK'nın verdiği parola geçicidir; kişi `account password` ile değiştirmeden başka komut çalıştıramaz. Rol değiştirmek için
+  hesabı silip yeniden açın. Son İK hesabı silinemez; İK parolası unutulursa komutla kurtarılamaz.
+- Oturum 8 saat sürer ve hesap başına tektir. Anahtarı ev klasöründeki `.leave/session.json` dosyasındadır
+  (`LEAVE_SESSION_FILE` ile değiştirilebilir). Aynı işletim sistemi kullanıcısını paylaşanlar işi bitince `logout` yapmalıdır.
+- Parola gizli sorulur. Terminal algılanmazsa (bazı Git Bash pencereleri) PowerShell kullanın; betikler `--password-stdin` ile
+  parolaları satır satır, UTF-8 olarak girdiden verebilir.
+- **Koruma sınırı:** hesaplar `<veri dosyası>.accounts.json` dosyasındadır, yedeklenmez. Bu dosyalara yazabilen biri veriyi elle
+  değiştirebilir ya da hesap dosyasını silerek girişi kaldırabilir. Giriş, yalnız komut üzerinden başkası adına işlemi önler.
+- **Henüz kısıtlanmadı (spec 0013):** giriş yapan herkes çalışan, bakiye, tatil ve yedek komutlarını çalıştırabilir; bir
+  Yönetici, çalışanı kendine bağlayıp iznini onaylayabilir.
