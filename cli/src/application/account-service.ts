@@ -37,16 +37,19 @@ export class AccountService {
   public setUp(id: string, password: string): Account {
     this.assertNotSetUp();
     const account = this.createAccount(id, 'İK', password, false);
+    this.assertNotSetUp(); // Özet hesaplanırken başka bir kurulum bitmiş olabilir.
     this.accounts.save([account]);
     return account;
   }
 
   public login(id: string, password: string): Account & { session: { expiresAt: number } } {
-    const accounts = this.loadAccounts();
-    const account = accounts.find(a => a.id === id);
+    const known = this.loadAccounts().find(a => a.id === id);
     const given = normalizePassword(password);
     // Bilinmeyen kimlikte de özet hesaplanır; yoksa yanıt süresi hangi hesapların var olduğunu gösterirdi.
-    const valid = account ? this.hasher.verify(given, account.passwordHash) : (this.hasher.hash(given), false);
+    const valid = known ? this.hasher.verify(given, known.passwordHash) : (this.hasher.hash(given), false);
+    // Özet yavaştır: liste yeniden okunmazsa bu sırada yapılan silme veya sıfırlama geri alınırdı.
+    const accounts = this.loadAccounts();
+    const account = accounts.find(a => a.id === id && a.passwordHash === known?.passwordHash);
     if (!account || !valid) throw new UnauthenticatedError('Giriş başarısız: kimlik veya parola yanlış.');
 
     const token = randomBytes(32).toString('hex');
@@ -82,10 +85,10 @@ export class AccountService {
   /** İK'nın verdiği parola geçicidir. */
   public addAccount(actor: Account, id: string, role: Role, password: string, isEmployee: boolean): Account {
     assertHr(actor);
+    const account = this.createAccount(id, role, password, true);
     const accounts = this.loadAccounts();
     if (accounts.some(a => a.id === id)) throw new ValidationError(`Bu hesap zaten var: ${id}`);
     if (role === 'Çalışan' && !isEmployee) throw new NotFoundError(`Çalışan bulunamadı: ${id}`);
-    const account = this.createAccount(id, role, password, true);
     this.accounts.save([...accounts, account]);
     return account;
   }
@@ -97,9 +100,10 @@ export class AccountService {
 
   public resetPassword(actor: Account, id: string, password: string): Account {
     assertHr(actor);
+    const passwordHash = this.hasher.hash(validatePassword(password));
     const accounts = this.loadAccounts();
     const account = findAccount(accounts, id);
-    account.passwordHash = this.hasher.hash(validatePassword(password));
+    account.passwordHash = passwordHash;
     account.temporary = true;
     delete account.session;
     this.accounts.save(accounts);
@@ -118,13 +122,16 @@ export class AccountService {
 
   /** Oturumu da kapatır; yeni parolayla yeniden giriş gerekir. */
   public changePassword(actor: Account, oldPassword: string, newPassword: string): void {
-    const accounts = this.loadAccounts();
-    const account = findAccount(accounts, actor.id);
+    const { passwordHash: oldHash } = findAccount(this.loadAccounts(), actor.id);
     const old = normalizePassword(oldPassword);
-    if (!this.hasher.verify(old, account.passwordHash)) throw new UnauthorizedError('Eski parola yanlış.');
+    if (!this.hasher.verify(old, oldHash)) throw new UnauthorizedError('Eski parola yanlış.');
     const password = validatePassword(newPassword);
     if (password === old) throw new ValidationError('Yeni parola eskisiyle aynı olamaz.');
-    account.passwordHash = this.hasher.hash(password);
+    const passwordHash = this.hasher.hash(password);
+    const accounts = this.loadAccounts();
+    const account = findAccount(accounts, actor.id);
+    if (account.passwordHash !== oldHash) throw new InvalidStateError('Parola bu sırada değişti. Yeniden giriş yapın.');
+    account.passwordHash = passwordHash;
     account.temporary = false;
     delete account.session;
     this.accounts.save(accounts);

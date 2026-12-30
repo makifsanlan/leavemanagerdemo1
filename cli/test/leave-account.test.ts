@@ -137,6 +137,59 @@ test('AC-5: reset and removal close the session of the account', () => {
   assert.throws(() => other.service.currentAccount(), /Oturum açık değil/);
 });
 
+test('AC-5: a removal or reset that lands while a password is being checked is not undone', () => {
+  const accounts = new Accounts();
+  let during: (() => void) | undefined;
+  // Özet hesabı yavaştır; o sırada başka bir süreç hesapları değiştirebilir.
+  const interrupted = <T>(result: T): T => {
+    const run = during;
+    during = undefined;
+    run?.();
+    return result;
+  };
+  const slow: PasswordHasher = { hash: p => interrupted(hasher.hash(p)), verify: (p, h) => interrupted(hasher.verify(p, h)) };
+  const hrSide = new AccountService(accounts, new Sessions(), hasher);
+  const service = new AccountService(accounts, new Sessions(), slow);
+  const hr = hrSide.setUp('hr-1', PASSWORD);
+  const ids = () => accounts.saved?.map(a => a.id);
+  const addManager = () => hrSide.addAccount(hr, 'mgr-1', 'Yönetici', PASSWORD, false);
+
+  const manager = addManager();
+  during = () => { hrSide.removeAccount(hr, 'mgr-1'); };
+  assert.throws(() => service.login('mgr-1', PASSWORD), /Giriş başarısız/);
+  assert.deepEqual(ids(), ['hr-1']);
+
+  addManager();
+  during = () => { hrSide.resetPassword(hr, 'mgr-1', 'gecici-parola'); };
+  assert.throws(() => service.login('mgr-1', PASSWORD), /Giriş başarısız/);
+  assert.throws(() => hrSide.login('mgr-1', PASSWORD), /Giriş başarısız/);
+
+  hrSide.resetPassword(hr, 'mgr-1', PASSWORD);
+  during = () => { hrSide.resetPassword(hr, 'mgr-1', 'gecici-parola'); };
+  assert.throws(() => service.changePassword(manager, PASSWORD, 'yeni-parola'), /bu sırada değişti/);
+  assert.equal(hrSide.login('mgr-1', 'gecici-parola').temporary, true);
+
+  during = () => { hrSide.removeAccount(hr, 'mgr-1'); };
+  service.addAccount(hr, 'mgr-2', 'Yönetici', PASSWORD, false);
+  assert.deepEqual(ids(), ['hr-1', 'mgr-2']);
+
+  addManager();
+  during = () => { hrSide.removeAccount(hr, 'mgr-1'); };
+  service.resetPassword(hr, 'mgr-2', 'gecici-parola');
+  assert.deepEqual(ids(), ['hr-1', 'mgr-2']);
+});
+
+test('AC-2: two setups at the same time open one account', () => {
+  const accounts = new Accounts();
+  const first = new AccountService(accounts, new Sessions(), hasher);
+  const second = new AccountService(accounts, new Sessions(), {
+    ...hasher,
+    hash: p => { first.setUp('hr-1', PASSWORD); return hasher.hash(p); }
+  });
+  assert.throws(() => second.setUp('hr-2', PASSWORD), /Kurulum zaten yapılmış/);
+  assert.deepEqual(accounts.saved?.map(a => a.id), ['hr-1']);
+});
+
 test('AC-6: changing the password needs the old one, a different new one, and closes the session', () => {
   const { service, accounts, hr } = office();
   const before = accounts.load();
