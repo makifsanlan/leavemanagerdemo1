@@ -1,6 +1,6 @@
 # Spec 0012 — kimlik-dogrulama
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done
