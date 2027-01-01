@@ -49,28 +49,28 @@ yetkili rolün yapmasını istiyor. Bu iş kalan komutları role göre kısıtla
 - Kapsam dışı: yeni roller, bir kişiye birden çok rol, işlem kaydı, rapora yeni alan.
 
 ## Acceptance criteria
-- [ ] AC-1 — Kurulumdan önce bu komutların çıktısı ve davranışı değişmez; mevcut 157 izin testi değiştirilmeden geçer.
-- [ ] AC-2 — Dört `employee` komutu İK ile çalışır; Çalışan ve Yönetici reddedilir, kayıt gösterilmez ve veri değişmez.
-- [ ] AC-3 — Yönetici, `employee update` ile bir çalışanı kendine bağlayıp iznini onaylayamaz; yönetici, bakiye ve talep aynı kalır.
-- [ ] AC-4 — İki rapor da İK'ya herkesi, `--manager` ile yalnız o ekibi gösterir.
-- [ ] AC-5 — İki rapor da Yönetici'ye, `--manager` yazsa da yazmasa da, yalnız kendi güncel ekibini gösterir; başka yönetici reddedilir; ekibi yoksa bilgi mesajı verilir (çıkış kodu 0).
-- [ ] AC-6 — Çalışan rolü iki raporda da reddedilir; `--manager` ile kendi yöneticisini yazması sonucu değiştirmez.
-- [ ] AC-7 — `holiday list` üç rolle de çalışır; `holiday add` ve `holiday remove` yalnız İK ile çalışır, diğerleri reddedilir ve veri değişmez.
-- [ ] AC-8 — İki `backup` komutu yalnız İK ile çalışır; diğerleri reddedilir, veri ve yedekler değişmez.
-- [ ] AC-9 — İK kendi bakiyesini nedeniyle değiştirebilir ve değişiklik `employee history` çıktısında görünür.
+- [x] AC-1 — Kurulumdan önce bu komutların çıktısı ve davranışı değişmez; mevcut 157 izin testi değiştirilmeden geçer.
+- [x] AC-2 — Dört `employee` komutu İK ile çalışır; Çalışan ve Yönetici reddedilir, kayıt gösterilmez ve veri değişmez.
+- [x] AC-3 — Yönetici, `employee update` ile bir çalışanı kendine bağlayıp iznini onaylayamaz; yönetici, bakiye ve talep aynı kalır.
+- [x] AC-4 — İki rapor da İK'ya herkesi, `--manager` ile yalnız o ekibi gösterir.
+- [x] AC-5 — İki rapor da Yönetici'ye, `--manager` yazsa da yazmasa da, yalnız kendi güncel ekibini gösterir; başka yönetici reddedilir; ekibi yoksa bilgi mesajı verilir (çıkış kodu 0).
+- [x] AC-6 — Çalışan rolü iki raporda da reddedilir; `--manager` ile kendi yöneticisini yazması sonucu değiştirmez.
+- [x] AC-7 — `holiday list` üç rolle de çalışır; `holiday add` ve `holiday remove` yalnız İK ile çalışır, diğerleri reddedilir ve veri değişmez.
+- [x] AC-8 — İki `backup` komutu yalnız İK ile çalışır; diğerleri reddedilir, veri ve yedekler değişmez.
+- [x] AC-9 — İK kendi bakiyesini nedeniyle değiştirebilir ve değişiklik `employee history` çıktısında görünür.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (A-1: yalnız "Kalan sınır" maddesi) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 5 / 0 / 2 (B-1, B-2) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
