@@ -14,3 +14,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
+
+- **B-1** — `LEAVE_SESSION_FILE` hesap dosyasını gösterirse girişsiz `logout` o dosyayı siler ve giriş zorunluluğu kalkar — Source: spec 0013, review round 2 (cli/src/application/account-service.ts:64, cli/src/infrastructure/session-file.ts:30) — Severity: Info
+  — Recommendation: `logout` yalnız içinde oturum anahtarı bulunan dosyayı silsin; `login` oturum dosyası olmayan bir dosyanın üzerine yazmasın — Deferred by: makifsanlan, 2027-01-01, 0012'nin oturum dosyasından geliyor, 0013'ün kapsamı değil
