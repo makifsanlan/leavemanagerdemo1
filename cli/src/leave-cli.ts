@@ -48,7 +48,8 @@ const HELP = `leave — izin talebi yönetimi
   leave account remove --id <id>
   leave account password
 
-Kurulumdan (setup) sonra her komut giriş ister; --employee ve --manager yazılmazsa giriş yapan kişi geçerlidir.
+Kurulumdan (setup) sonra her komut giriş ister. İzin talebi ve bakiye komutlarında --employee ve --manager
+yazılmazsa giriş yapan kişi geçerlidir; raporlarda Yönetici kendi ekibini, İK herkesi görür.
 Parola gizli sorulur; betikler --password-stdin ile girdiden satır satır verebilir.
 Roller: ${ROLES.join(', ')}
 
