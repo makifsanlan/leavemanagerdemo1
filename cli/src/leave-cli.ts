@@ -4,14 +4,19 @@ import { parseArgs } from 'node:util';
 import { authorize } from './application/access-policy.ts';
 import type { Access } from './application/access-policy.ts';
 import { AccountService } from './application/account-service.ts';
+import { recorderFor, unrecorded } from './application/audit-recorder.ts';
+import type { AuditLog } from './application/audit-recorder.ts';
 import type { Backup, BackupStore } from './application/leave-repository.ts';
 import { LeaveService } from './application/leave-service.ts';
 import { parseRole, ROLES } from './domain/account.ts';
 import type { Account } from './domain/account.ts';
-import { LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
+import { canSee } from './domain/audit.ts';
+import type { AuditEntry } from './domain/audit.ts';
+import { assertDate, countLeaveDays, LEAVE_TYPES, LeaveError, NotFoundError, parseLeaveType, requestDays, ValidationError } from './domain/leave.ts';
 import type { Employee, Holiday, LeaveRequest } from './domain/leave.ts';
 import { realPath } from './infrastructure/files.ts';
 import { JsonAccountStore } from './infrastructure/json-account-store.ts';
+import { JsonAuditLog } from './infrastructure/json-audit-log.ts';
 import { JsonLeaveRepository } from './infrastructure/json-leave-repository.ts';
 import { ScryptHasher } from './infrastructure/scrypt-hasher.ts';
 import { SessionFile } from './infrastructure/session-file.ts';
@@ -47,6 +52,7 @@ const HELP = `leave — izin talebi yönetimi
   leave account reset --id <id>
   leave account remove --id <id>
   leave account password
+  leave audit list [--start <YYYY-AA-GG>] [--end <YYYY-AA-GG>]
 
 Kurulumdan (setup) sonra her komut giriş ister. İzin talebi ve bakiye komutlarında --employee ve --manager
 yazılmazsa giriş yapan kişi geçerlidir; raporlarda Yönetici kendi ekibini, İK herkesi görür.
@@ -61,6 +67,7 @@ type Values = Record<string, string | undefined>;
 interface Auth {
   accounts: AccountService;
   ask: AskPassword;
+  audit: AuditLog;
   /** Giriş yapan kişi; yalnız giriş isteyen komutlarda vardır. */
   account?: Account;
 }
@@ -95,7 +102,33 @@ function describeEmployee(e: Employee): string {
 // sv-SE, yerel saati YYYY-AA-GG SS:DD:SS biçiminde yazar.
 function describeBackup({ id, takenAt, counts }: Backup): string {
   const content = counts ? `${counts.employees} çalışan | ${counts.requests} talep` : 'bozuk';
-  return `${id} | ${takenAt.toLocaleString('sv-SE')} | ${content}`;
+  return `${id} | ${localTime(takenAt)} | ${content}`;
+}
+
+const localTime = (date: Date): string => date.toLocaleString('sv-SE');
+
+function describeEntry(e: AuditEntry): string {
+  return [
+    localTime(new Date(e.at)), e.actor, e.action,
+    e.subject && `ilgili: ${e.subject}`,
+    e.requestId && `talep: ${e.requestId}`,
+    e.target,
+    e.balance && `bakiye: ${e.balance.from} → ${e.balance.to} gün`,
+    e.manager && `yönetici: ${e.manager.from ?? '—'} → ${e.manager.to}`
+  ].filter(Boolean).join(' | ');
+}
+
+/** Giriş yapanın görebildiği kayıtlar, en yeniden eskiye; süzgeç yerel güne göredir. */
+function listAudit(service: LeaveService, audit: AuditLog, account: Account, start?: string, end?: string): AuditEntry[] {
+  if (start !== undefined) assertDate(start);
+  if (end !== undefined) assertDate(end);
+  if (start !== undefined && end !== undefined) countLeaveDays(start, end); // ters aralıkta hata verir
+  const managers = new Map(account.role === 'Yönetici' ? service.listEmployees().map(e => [e.id, e.managerId]) : []);
+  return audit.load().reverse().filter(entry => {
+    if (!canSee(account, entry, id => managers.get(id))) return false;
+    const day = localTime(new Date(entry.at)).slice(0, 10);
+    return (start === undefined || start <= day) && (end === undefined || day <= end);
+  });
 }
 
 const describeAccount = (a: Account): string => `${a.id} | ${a.role}${a.temporary ? ' | geçici parola' : ''}`;
@@ -252,8 +285,9 @@ const COMMANDS: Record<string, Command> = {
   'backup restore': {
     access: 'hr',
     required: ['id'],
-    run: (_service, v, _id, backups) => {
-      const previous = backups.restoreBackup(v.id!);
+    run: (_service, v, _id, backups, { audit, account }) => {
+      const record = account ? recorderFor(audit, account.id) : unrecorded;
+      const previous = record({ action: 'yedekten dönüldü', target: v.id! }, () => backups.restoreBackup(v.id!));
       return `Yedek geri yüklendi: ${v.id}\n`
         + (previous === undefined ? 'Veri dosyası olmadığı için yeni yedek alınmadı.' : `Önceki durumun yedeği: ${previous}`);
     }
@@ -274,7 +308,7 @@ const COMMANDS: Record<string, Command> = {
     asksPassword: true,
     run: async (_service, v, _id, _backups, { accounts, ask }) => {
       const { id, role, temporary, session } = accounts.login(v.id!, await ask('Parola'));
-      return `Giriş yapıldı: ${id} | ${role} | oturum bitişi: ${new Date(session.expiresAt).toLocaleString('sv-SE')}`
+      return `Giriş yapıldı: ${id} | ${role} | oturum bitişi: ${localTime(new Date(session.expiresAt))}`
         + (temporary ? '\nParolanız geçici. Önce değiştirin: leave account password' : '');
     }
   },
@@ -320,21 +354,37 @@ const COMMANDS: Record<string, Command> = {
       accounts.changePassword(account!, old, await askTwice(ask, 'Yeni parola'));
       return `Parola değiştirildi. Yeniden giriş yapın: leave login --id ${account!.id}`;
     }
+  },
+  'audit list': {
+    access: 'audit',
+    required: [],
+    optional: ['start', 'end'],
+    run: (service, v, _id, _backups, { audit, account }) =>
+      listAudit(service, audit, account!, v.start, v.end).map(describeEntry).join('\n') || 'İşlem kaydı bulunamadı.'
   }
 };
 
-/** Yedeğin yanında hesap dosyası yoktur; veri dosyası gibi açılırsa giriş atlanır, sahte yedek bırakılabilirdi. */
-function assertNotBackup(dataFile: string): void {
+/** Yardımcı dosyaların yanında hesap dosyası yoktur; veri dosyası gibi açılırsa giriş atlanır, içerikleri ezilebilirdi. */
+function assertDataFile(dataFile: string): void {
+  const isSetUp = (file: string): boolean => new JsonAccountStore(file).load() !== undefined;
+  // Windows harf büyüklüğünü ayırmaz; henüz olmayan dosyanın ve klasörün adı da yazıldığı gibi gelir.
+  const owner = (file: string, suffix: string): string | undefined =>
+    (file.toLowerCase().endsWith(suffix) ? file.slice(0, -suffix.length) : undefined);
+
   const folder = realPath(path.dirname(path.resolve(dataFile)));
-  const suffix = '.backups';
-  // Windows klasör adında harf büyüklüğünü ayırmaz; henüz olmayan klasörün adı da yazıldığı gibi gelir.
-  if (folder.toLowerCase().endsWith(suffix) && new JsonAccountStore(folder.slice(0, -suffix.length)).load() !== undefined) {
+  const backupOf = owner(folder, '.backups');
+  if (backupOf !== undefined && isSetUp(backupOf)) {
     throw new ValidationError('Yedek dosyası veri dosyası olarak açılamaz. İK geri yükleyebilir: leave backup restore --id <yedek>');
+  }
+  const file = path.join(folder, path.basename(dataFile));
+  const companionOf = owner(file, '.accounts.json') ?? owner(file, '.audit.jsonl');
+  if (companionOf !== undefined && isSetUp(companionOf)) {
+    throw new ValidationError('Hesap dosyası ve işlem kaydı veri dosyası olarak açılamaz.');
   }
 }
 
 async function execute(argv: string[], dataFile: string, sessionFile: string): Promise<string> {
-  const name = ['request', 'employee', 'holiday', 'report', 'backup', 'account'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
+  const name = ['request', 'employee', 'holiday', 'report', 'backup', 'account', 'audit'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) throw new ValidationError(`Bilinmeyen komut: ${name}. Kullanım için: leave --help`);
 
@@ -342,11 +392,14 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
   const fromStdin = command.asksPassword === true && args.includes('--password-stdin');
   const { values: given, positionals } = parseOptions(fromStdin ? args.filter(a => a !== '--password-stdin') : args, command);
 
-  assertNotBackup(dataFile);
+  assertDataFile(dataFile);
   const repository = new JsonLeaveRepository(dataFile);
-  const service = new LeaveService(repository);
-  const accounts = new AccountService(new JsonAccountStore(dataFile), new SessionFile(sessionFile), new ScryptHasher());
-  const { account, values } = identify(command.access, given, accounts, service);
+  const audit = new JsonAuditLog(dataFile);
+  const accounts = new AccountService(
+    new JsonAccountStore(dataFile), new SessionFile(sessionFile), new ScryptHasher(), undefined, actor => recorderFor(audit, actor)
+  );
+  const { account, values } = identify(command.access, given, accounts, new LeaveService(repository));
+  const service = new LeaveService(repository, account ? recorderFor(audit, account.id) : unrecorded);
 
   const missing = command.required.filter(o => !values[o]?.trim());
   if (missing.length) throw new ValidationError(`Eksik seçenek: ${missing.map(o => `--${o}`).join(', ')}`);
@@ -358,13 +411,14 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
     throw new ValidationError(command.takesRequestId ? 'Tek bir talep kimliği verin.' : `Beklenmeyen değer: ${positionals.join(' ')}`);
   }
   const ask: AskPassword = command.asksPassword ? passwordReader(fromStdin) : () => Promise.reject(new Error('Bu komut parola sormaz.'));
-  return command.run(service, values, positionals[0] ?? '', repository, { accounts, ask, account });
+  return command.run(service, values, positionals[0] ?? '', repository, { accounts, ask, audit, account });
 }
 
 /** Giriş yapan kişiyi bulur ve yetkisini denetler; kurulum yapılmadıysa veri komutları girişsiz çalışır. */
 function identify(access: Access, given: Values, accounts: AccountService, service: LeaveService): { account?: Account; values: Values } {
   if (access === 'public') return { values: given };
-  if (access !== 'accounts' && access !== 'password' && !accounts.isSetUp()) return { values: given };
+  const needsSetUp = access === 'accounts' || access === 'password' || access === 'audit';
+  if (!needsSetUp && !accounts.isSetUp()) return { values: given };
   const account = accounts.currentAccount();
   const identity = authorize(account, access, given, id => service.getEmployee(id)?.managerId);
   return { account, values: { ...given, ...identity } };

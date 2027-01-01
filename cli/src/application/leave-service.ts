@@ -17,6 +17,9 @@ import {
   ValidationError
 } from '../domain/leave.ts';
 import type { BalanceChange, Employee, EmployeeUpdate, Holiday, LeaveRequest, LeaveType } from '../domain/leave.ts';
+import type { AuditEvent } from '../domain/audit.ts';
+import { unrecorded } from './audit-recorder.ts';
+import type { Recorder } from './audit-recorder.ts';
 import type { LeaveData, LeaveRepository } from './leave-repository.ts';
 
 export interface Absence {
@@ -34,9 +37,16 @@ export interface BalanceSummary {
 
 export class LeaveService {
   private readonly repository: LeaveRepository;
+  private readonly record: Recorder;
 
-  constructor(repository: LeaveRepository) {
+  constructor(repository: LeaveRepository, record: Recorder = unrecorded) {
     this.repository = repository;
+    this.record = record;
+  }
+
+  /** Veriyi yazan tek yer: her değişiklik işlem kaydıyla birlikte yapılır. */
+  private save(data: LeaveData, event: AuditEvent): void {
+    this.record(event, () => this.repository.save(data));
   }
 
   public getEmployee(id: string): Employee | undefined {
@@ -60,7 +70,7 @@ export class LeaveService {
       throw new ValidationError(`Bu kimlik zaten kayıtlı: ${employee.id}`);
     }
     data.employees.push(employee);
-    this.repository.save(data);
+    this.save(data, { action: 'çalışan eklendi', subject: employee.id, manager: { to: employee.managerId } });
     return employee;
   }
 
@@ -69,6 +79,8 @@ export class LeaveService {
     const data = this.repository.load();
     const employee = findEmployee(data, id);
     const { name, email, managerId, leaveBalance } = validateEmployeeUpdate(id, input);
+
+    const event: AuditEvent = { action: 'çalışan güncellendi', subject: id };
 
     if (leaveBalance !== undefined) {
       if (reason === undefined) throw new ValidationError('Bakiye değişikliği için neden verin.');
@@ -83,6 +95,7 @@ export class LeaveService {
         changedAt: new Date().toISOString()
       };
       data.balanceChanges = [...(data.balanceChanges ?? []), change];
+      event.balance = { from: employee.leaveBalance, to: leaveBalance };
       employee.leaveBalance = leaveBalance;
     } else if (reason !== undefined) {
       throw new ValidationError('Neden yalnız bakiye değişikliğiyle birlikte verilir.');
@@ -92,6 +105,7 @@ export class LeaveService {
     if (email !== undefined) employee.email = email;
     let transferred = 0;
     if (managerId !== undefined) {
+      if (managerId !== employee.managerId) event.manager = { from: employee.managerId, to: managerId };
       employee.managerId = managerId;
       for (const request of data.requests) {
         if (request.employeeId === id && request.status === 'Beklemede' && request.managerId !== managerId) {
@@ -100,7 +114,7 @@ export class LeaveService {
         }
       }
     }
-    this.repository.save(data);
+    this.save(data, event);
     return { employee, transferred };
   }
 
@@ -115,7 +129,7 @@ export class LeaveService {
   public addEmployee(employee: Employee): void {
     const data = this.repository.load();
     data.employees = [...data.employees.filter(e => e.id !== employee.id), employee];
-    this.repository.save(data);
+    this.save(data, { action: 'çalışan eklendi', subject: employee.id });
   }
 
   public createLeaveRequest(
@@ -142,7 +156,7 @@ export class LeaveService {
       managerId: employee.managerId
     };
     data.requests.push(request);
-    this.repository.save(data);
+    this.save(data, { action: 'talep açıldı', subject: employeeId, requestId: request.id });
     return request;
   }
 
@@ -174,7 +188,7 @@ export class LeaveService {
 
     request.status = 'İptal Edildi';
     request.updatedAt = new Date().toISOString();
-    this.repository.save(data);
+    this.save(data, { action: 'talep iptal edildi', subject: request.employeeId, requestId });
     return request;
   }
 
@@ -192,7 +206,7 @@ export class LeaveService {
     request.days = days;
     request.status = 'Tamamlandı';
     request.updatedAt = new Date().toISOString();
-    this.repository.save(data);
+    this.save(data, { action: 'talep onaylandı', subject: request.employeeId, requestId });
     return request;
   }
 
@@ -203,7 +217,7 @@ export class LeaveService {
     request.status = 'Reddedildi';
     request.rejectionReason = reason;
     request.updatedAt = new Date().toISOString();
-    this.repository.save(data);
+    this.save(data, { action: 'talep reddedildi', subject: request.employeeId, requestId });
     return request;
   }
 
@@ -223,7 +237,7 @@ export class LeaveService {
     request.cancellationReason = cancellationReason;
     request.status = 'İptal Edildi';
     request.updatedAt = new Date().toISOString();
-    this.repository.save(data);
+    this.save(data, { action: 'onaylanmış izin iptal edildi', subject: request.employeeId, requestId });
     return { request, balance: employee.leaveBalance };
   }
 
@@ -270,7 +284,7 @@ export class LeaveService {
     const existing = fixedHolidayName(date) ?? data.holidays?.find(h => h.date === date)?.name;
     if (existing !== undefined) throw new ValidationError(`Bu gün zaten tatil: ${date} (${existing}).`);
     data.holidays = [...(data.holidays ?? []), holiday];
-    this.repository.save(data);
+    this.save(data, { action: 'tatil eklendi', target: date });
     return holiday;
   }
 
@@ -282,7 +296,7 @@ export class LeaveService {
     const holiday = data.holidays?.find(h => h.date === date);
     if (!holiday) throw new NotFoundError(`Tatil bulunamadı: ${date}`);
     data.holidays = data.holidays?.filter(h => h !== holiday);
-    this.repository.save(data);
+    this.save(data, { action: 'tatil silindi', target: date });
     return holiday;
   }
 }

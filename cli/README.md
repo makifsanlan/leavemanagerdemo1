@@ -81,6 +81,7 @@ node cli/dist/leave.cjs account list
 node cli/dist/leave.cjs account reset --id mgr-1
 node cli/dist/leave.cjs account remove --id mgr-1
 node cli/dist/leave.cjs account password
+node cli/dist/leave.cjs audit list --start 2026-06-01 --end 2026-06-30
 node cli/dist/leave.cjs logout
 ```
 
@@ -128,7 +129,7 @@ node cli/dist/leave.cjs logout
 - İK'nın verdiği parola geçicidir; kişi `account password` ile değiştirmeden başka komut çalıştıramaz. Rol değiştirmek için
   hesabı silip yeniden açın. Son İK hesabı silinemez; İK parolası unutulursa komutla kurtarılamaz.
 - Oturum 8 saat sürer ve hesap başına tektir. Anahtarı ev klasöründeki `.leave/session.json` dosyasındadır
-  (`LEAVE_SESSION_FILE` ile değiştirilebilir). Aynı işletim sistemi kullanıcısını paylaşanlar işi bitince `logout` yapmalıdır.
+  (`LEAVE_SESSION_FILE` ile değiştirilebilir; oturum dosyası olmayan dolu bir dosyayı gösterirse `login` hata verir). Aynı işletim sistemi kullanıcısını paylaşanlar işi bitince `logout` yapmalıdır.
 - Parola gizli sorulur. Terminal algılanmazsa (bazı Git Bash pencereleri) PowerShell kullanın; betikler `--password-stdin` ile
   parolaları satır satır, UTF-8 olarak girdiden verebilir.
 - **Koruma sınırı:** hesaplar `<veri dosyası>.accounts.json` dosyasındadır, yedeklenmez. Bu dosyalara yazabilen biri veriyi elle
@@ -145,8 +146,14 @@ node cli/dist/leave.cjs logout
   | `holiday add`, `holiday remove` | — | — | evet |
   | `backup list`, `backup restore` | — | — | evet |
 
-- **Kalan sınır:** İK, hesapları ve çalışanları yönettiği için bir iznin onaylanmasını kendisi sağlayabilir. Bir Yönetici
-  hesabını sıfırlayıp onun adına giriş yapabilir; yönetici bunu parolasının çalışmamasından fark eder. Ya da yeni bir
-  Yönetici hesabı açıp çalışanı ona bağlayabilir ve sonra geri alabilir; bunu kimse fark etmez, çünkü işlemi kimin yaptığı
-  kaydedilmez. İK kendi bakiyesini de değiştirebilir, bu
+- **İşlem kaydı:** Kurulumdan sonra veriyi veya hesapları değiştiren her işlem, kimin hesabıyla ve ne zaman yapıldığıyla
+  kaydedilir; giriş, çıkış ve reddedilen denemeler kaydedilmez. `audit list` İK'ya hepsini, Yönetici'ye kendini ve ekibini,
+  Çalışan'a kendini ilgilendirenleri gösterir; tatil ve yedekten dönüş kayıtlarını herkes görür. Tarihler yerel güne göredir.
+- Kayıt `<veri dosyası>.audit.jsonl` dosyasındadır, kişisel veri içerir, süresiz saklanır ve yedeklenmez; yedekten dönmek onu
+  geri almaz. Kayıt yazılamaz veya bozulursa değişiklik yapan komutlar durur. Dosyaya yazabilen biri kaydı değiştirebilir
+  veya silebilir; bu fark edilmez.
+- **Kalan sınır:** İK, hesapları ve çalışanları yönettiği için bir iznin onaylanmasını kendisi sağlayabilir: bir Yönetici
+  hesabını sıfırlayıp onun adına giriş yapabilir ya da yeni bir Yönetici hesabı açıp çalışanı ona bağlayabilir. Bu
+  engellenmez, `audit list` ile görülür. Kayıt hesabı gösterir, kullanan kişiyi değil: sıfırlanan hesapla verilen onay
+  yöneticinin adıyla, öncesindeki sıfırlama İK'nın adıyla görünür. İK kendi bakiyesini de değiştirebilir, bu
   değişiklik nedeniyle birlikte `employee history` çıktısında görünür.

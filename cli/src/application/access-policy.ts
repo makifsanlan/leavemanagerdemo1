@@ -4,9 +4,10 @@ import { UnauthorizedError } from '../domain/leave.ts';
 /**
  * public: giriş gerekmez · password: geçici parolayla da çalışır · login: giriş yeter ·
  * self: kişi kendi adına · manager: Yönetici kendi adına · view: kendisi, yöneticisi, İK ·
- * team: Yönetici kendi ekibi için, İK herkes için · hr: yalnız İK · accounts: yalnız İK, kurulumdan önce kapalı
+ * team: Yönetici kendi ekibi için, İK herkes için · hr: yalnız İK · accounts: yalnız İK, kurulumdan önce kapalı ·
+ * audit: giriş yeter, kurulumdan önce kapalı
  */
-export type Access = 'public' | 'password' | 'login' | 'self' | 'manager' | 'view' | 'team' | 'hr' | 'accounts';
+export type Access = 'public' | 'password' | 'login' | 'self' | 'manager' | 'view' | 'team' | 'hr' | 'accounts' | 'audit';
 
 export interface Identity {
   employee?: string;
@@ -26,6 +27,7 @@ export function authorize(
   switch (access) {
     case 'password':
     case 'login':
+    case 'audit':
       return given;
     case 'self':
       return { ...given, employee: own(account, given.employee) };
