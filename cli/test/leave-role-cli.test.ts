@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { AccountService } from '../src/application/account-service.ts';
@@ -81,8 +81,8 @@ function workspace(t: TestContext, { setUp = true } = {}) {
     }
   }
 
-  const as = (person: string) => (args: string[]) => new Promise<Ran>((resolve, reject) => {
-    const env = { ...process.env, LEAVE_DATA_FILE: file, LEAVE_SESSION_FILE: session(person) };
+  const as = (person: string, dataFile = file) => (args: string[]) => new Promise<Ran>((resolve, reject) => {
+    const env = { ...process.env, LEAVE_DATA_FILE: dataFile, LEAVE_SESSION_FILE: session(person) };
     const child = spawn(process.execPath, ['--import', TSX, CLI, ...args], { cwd: dir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
     let out = '';
     let err = '';
@@ -98,9 +98,9 @@ function workspace(t: TestContext, { setUp = true } = {}) {
   };
   /** Veri dosyası ve yedeklerin tamamı. */
   const stored = () => [readFileSync(file, 'utf8'), ...readdirSync(backups).sort().map(f => f + readFileSync(path.join(backups, f), 'utf8'))];
-  const refused = async (people: string[], commands: string[][], message: RegExp) => {
+  const refused = async (people: string[], commands: string[][], message: RegExp, dataFile = file) => {
     const before = stored();
-    for (const r of await Promise.all(people.flatMap(p => commands.map(c => as(p)(c))))) {
+    for (const r of await Promise.all(people.flatMap(p => commands.map(c => as(p, dataFile)(c))))) {
       assert.equal(r.code, 1, r.out);
       assert.match(r.err, message);
       assert.equal(r.out, '');
@@ -108,7 +108,7 @@ function workspace(t: TestContext, { setUp = true } = {}) {
     }
     assert.deepEqual(stored(), before);
   };
-  return { file, as, ok, refused, stored };
+  return { dir, file, backups, as, ok, refused, stored };
 }
 
 // Her testin kendi klasörü vardır; üçü birlikte çalışabilir.
@@ -183,6 +183,23 @@ describe('leave roles', { concurrency: 3 }, () => {
     assert.match(await ok(as('hr-1')(BACKUP_COMMANDS[0])), new RegExp(BACKUP));
     await ok(as('hr-1')(BACKUP_COMMANDS[1]));
     assert.deepEqual(JSON.parse(stored()[0]).requests, []);
+  });
+
+  test('AC-2, AC-8: a backup cannot be opened as the data file once accounts are set up', async t => {
+    const { dir, backups, refused } = workspace(t);
+    const link = path.join(dir, 'link');
+    symlinkSync(backups, link, 'junction');
+    const message = /Yedek dosyası veri dosyası olarak açılamaz/;
+    for (const folder of [backups, link]) {
+      await refused(['emp-1', 'guest'], EMPLOYEE_COMMANDS.slice(0, 3), message, path.join(folder, `${BACKUP}.json`));
+      // Henüz olmayan bir ad da sahte yedek bırakabilirdi.
+      await refused(['emp-1'], [EMPLOYEE_COMMANDS[3]], message, path.join(folder, '20990101T000000000Z.json'));
+    }
+  });
+
+  test('AC-1: without setup a backup still opens as a data file', async t => {
+    const { backups, as, ok } = workspace(t, { setUp: false });
+    assert.match(await ok(as('guest', path.join(backups, `${BACKUP}.json`))(['employee', 'list'])), /emp-1/);
   });
 
   test('AC-9: HR can correct their own balance and the change is recorded', async t => {

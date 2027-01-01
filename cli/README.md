@@ -132,7 +132,9 @@ node cli/dist/leave.cjs logout
 - Parola gizli sorulur. Terminal algılanmazsa (bazı Git Bash pencereleri) PowerShell kullanın; betikler `--password-stdin` ile
   parolaları satır satır, UTF-8 olarak girdiden verebilir.
 - **Koruma sınırı:** hesaplar `<veri dosyası>.accounts.json` dosyasındadır, yedeklenmez. Bu dosyalara yazabilen biri veriyi elle
-  değiştirebilir, hesap dosyasını silerek ya da veri dosyasına sabit bağlantı (hard link) açarak girişi aşabilir. Giriş, yalnız komut üzerinden başkası adına işlemi önler.
+  değiştirebilir, hesap dosyasını silerek ya da veri dosyasına sabit bağlantı (hard link) açarak girişi aşabilir. Dosyaları okuyabilen biri de
+  veriyi ya da bir yedeği başka klasöre kopyalayıp girişsiz açabilir. Giriş, yalnız asıl veri üzerinde başkası adına
+  işlemi önler; dosyaları korumak için klasörün işletim sistemi izinlerini kısıtlayın.
 - **Kurulumdan sonra** diğer komutları kim çalıştırabilir:
 
   | Komut | Çalışan | Yönetici | İK |

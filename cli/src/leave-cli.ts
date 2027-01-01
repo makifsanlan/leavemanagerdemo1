@@ -322,6 +322,15 @@ const COMMANDS: Record<string, Command> = {
   }
 };
 
+/** Yedeğin yanında hesap dosyası yoktur; veri dosyası gibi açılırsa giriş atlanır, sahte yedek bırakılabilirdi. */
+function assertNotBackup(dataFile: string): void {
+  const folder = realPath(path.dirname(path.resolve(dataFile)));
+  const suffix = '.backups';
+  if (folder.endsWith(suffix) && new JsonAccountStore(folder.slice(0, -suffix.length)).load() !== undefined) {
+    throw new ValidationError('Yedek dosyası veri dosyası olarak açılamaz. İK geri yükleyebilir: leave backup restore --id <yedek>');
+  }
+}
+
 async function execute(argv: string[], dataFile: string, sessionFile: string): Promise<string> {
   const name = ['request', 'employee', 'holiday', 'report', 'backup', 'account'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
@@ -331,6 +340,7 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
   const fromStdin = command.asksPassword === true && args.includes('--password-stdin');
   const { values: given, positionals } = parseOptions(fromStdin ? args.filter(a => a !== '--password-stdin') : args, command);
 
+  assertNotBackup(dataFile);
   const repository = new JsonLeaveRepository(dataFile);
   const service = new LeaveService(repository);
   const accounts = new AccountService(new JsonAccountStore(dataFile), new SessionFile(sessionFile), new ScryptHasher());
