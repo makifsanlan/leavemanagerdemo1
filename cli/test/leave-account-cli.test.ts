@@ -174,12 +174,15 @@ test('AC-7, AC-9: an employee acts and looks only in their own name', async t =>
   const { as, ok, setup, open, data } = workspace(t);
   await setup();
   await open('emp-1', 'Çalışan');
+  await open('emp-2', 'Çalışan');
   const employee = as('emp-1');
   const before = data();
   const create = ['request', 'create', '--start', '2026-08-03', '--end', '2026-08-04', '--type', 'Diğer'];
   await refuseAll([
     employee([...create, '--employee', 'emp-2']),
     employee(['request', 'cancel', 'leave-1', '--employee', 'emp-2']),
+    // Sahibinin kimliği yazılınca servisin sahiplik denetimi geçer; yalnız giriş kuralı durdurur.
+    as('emp-2')(['request', 'cancel', 'leave-1', '--employee', 'emp-1']),
     employee(['request', 'history', '--employee', 'emp-2']),
     employee(['balance', '--employee', 'emp-2']),
     ...MANAGER_COMMANDS.map(args => employee([...args, '--manager', 'mgr-1']))
