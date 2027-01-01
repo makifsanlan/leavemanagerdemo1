@@ -145,6 +145,8 @@ node cli/dist/leave.cjs logout
   | `holiday add`, `holiday remove` | — | — | evet |
   | `backup list`, `backup restore` | — | — | evet |
 
-- **Kalan sınır:** İK, bir Yönetici hesabını sıfırlayıp onun adına giriş yapabilir ve izin onaylayabilir. Yönetici bunu
-  parolasının çalışmamasından fark eder; işlemi kimin yaptığı kaydedilmez. İK kendi bakiyesini de değiştirebilir, bu
+- **Kalan sınır:** İK, hesapları ve çalışanları yönettiği için bir iznin onaylanmasını kendisi sağlayabilir. Bir Yönetici
+  hesabını sıfırlayıp onun adına giriş yapabilir; yönetici bunu parolasının çalışmamasından fark eder. Ya da yeni bir
+  Yönetici hesabı açıp çalışanı ona bağlayabilir ve sonra geri alabilir; bunu kimse fark etmez, çünkü işlemi kimin yaptığı
+  kaydedilmez. İK kendi bakiyesini de değiştirebilir, bu
   değişiklik nedeniyle birlikte `employee history` çıktısında görünür.
