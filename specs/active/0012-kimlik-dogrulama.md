@@ -58,30 +58,30 @@ kısıtlanması ayrı bir iştir (0013).
   doğrulama, işlemi yapanın kaydı.
 
 ## Acceptance criteria
-- [ ] AC-1 — Kurulumdan önce mevcut komutların çıktısı ve davranışı değişmez; mevcut 126 izin testi değiştirilmeden geçer.
-- [ ] AC-2 — `setup` hiç hesap yokken İK hesabı açar; hesap varken, parolalar uyuşmazken veya kurala uymazken hata verir ve hesaplar değişmez.
-- [ ] AC-3 — Kurulumdan sonra girişsiz, çıkış yapılmış, süresi 8 saatte dolmuş veya yeni girişle kapanmış oturumla her veri ve hesap komutu reddedilir, veri değişmez; yardım, `login` ve `logout` çalışır.
-- [ ] AC-4 — Doğru parola oturum açar. Yanlış parola ile bilinmeyen kimlik aynı hatayı verir ve açık oturumu kapatmaz.
-- [ ] AC-5 — Hesap ekleme, listeleme, sıfırlama ve silme yalnız İK'ya açıktır. Yinelenen kimlik, geçersiz rol, kayıtlı olmayan Çalışan, bilinmeyen hesap ve son İK hesabının silinmesi hata verir; silinen veya sıfırlanan hesabın oturumu geçersizdir.
-- [ ] AC-6 — Geçici parolayla giren kişi parolasını değiştirmeden yalnız `account password` ve `logout` çalıştırabilir; değişiklik eski parolayı ister, oturumu kapatır ve sonrasında yalnız yeni parola geçer.
-- [ ] AC-7 — `request create` ve `request cancel` giriş yapan kişi adına çalışır; başka bir `--employee` reddedilir, veri değişmez.
-- [ ] AC-8 — `request list`, `approve`, `reject` ve `revoke` yalnız Yönetici rolüyle ve giriş yapan kişi adına çalışır; Çalışan, İK, başka `--manager` ve talebin yöneticisi olmayan Yönetici reddedilir, veri değişmez.
-- [ ] AC-9 — `request history` ve `balance` kişinin kendisine, güncel yöneticisine ve İK'ya açıktır, başkasına reddedilir; `--employee` yazılmazsa kişinin kendi kaydı gösterilir.
-- [ ] AC-10 — Parola çıktılarda ve dosyalarda okunabilir biçimde bulunmaz, terminalde yazılırken görünmez; terminal yokken `--password-stdin` verilmezse komut hata verir.
-- [ ] AC-11 — Yedekten dönmek hesapları değiştirmez; bozuk hesap dosyasıyla hiçbir veri komutu çalışmaz ve dosyanın üzerine yazılmaz.
+- [x] AC-1 — Kurulumdan önce mevcut komutların çıktısı ve davranışı değişmez; mevcut 126 izin testi değiştirilmeden geçer.
+- [x] AC-2 — `setup` hiç hesap yokken İK hesabı açar; hesap varken, parolalar uyuşmazken veya kurala uymazken hata verir ve hesaplar değişmez.
+- [x] AC-3 — Kurulumdan sonra girişsiz, çıkış yapılmış, süresi 8 saatte dolmuş veya yeni girişle kapanmış oturumla her veri ve hesap komutu reddedilir, veri değişmez; yardım, `login` ve `logout` çalışır.
+- [x] AC-4 — Doğru parola oturum açar. Yanlış parola ile bilinmeyen kimlik aynı hatayı verir ve açık oturumu kapatmaz.
+- [x] AC-5 — Hesap ekleme, listeleme, sıfırlama ve silme yalnız İK'ya açıktır. Yinelenen kimlik, geçersiz rol, kayıtlı olmayan Çalışan, bilinmeyen hesap ve son İK hesabının silinmesi hata verir; silinen veya sıfırlanan hesabın oturumu geçersizdir.
+- [x] AC-6 — Geçici parolayla giren kişi parolasını değiştirmeden yalnız `account password` ve `logout` çalıştırabilir; değişiklik eski parolayı ister, oturumu kapatır ve sonrasında yalnız yeni parola geçer.
+- [x] AC-7 — `request create` ve `request cancel` giriş yapan kişi adına çalışır; başka bir `--employee` reddedilir, veri değişmez.
+- [x] AC-8 — `request list`, `approve`, `reject` ve `revoke` yalnız Yönetici rolüyle ve giriş yapan kişi adına çalışır; Çalışan, İK, başka `--manager` ve talebin yöneticisi olmayan Yönetici reddedilir, veri değişmez.
+- [x] AC-9 — `request history` ve `balance` kişinin kendisine, güncel yöneticisine ve İK'ya açıktır, başkasına reddedilir; `--employee` yazılmazsa kişinin kendi kaydı gösterilir.
+- [x] AC-10 — Parola çıktılarda ve dosyalarda okunabilir biçimde bulunmaz, terminalde yazılırken görünmez; terminal yokken `--password-stdin` verilmezse komut hata verir.
+- [x] AC-11 — Yedekten dönmek hesapları değiştirmez; bozuk hesap dosyasıyla hiçbir veri komutu çalışmaz ve dosyanın üzerine yazılmaz.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 6 / 0 / 0 (VERIFY turları dahil) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (sevk anında) |
