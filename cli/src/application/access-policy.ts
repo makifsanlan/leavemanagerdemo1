@@ -3,9 +3,10 @@ import { UnauthorizedError } from '../domain/leave.ts';
 
 /**
  * public: giriş gerekmez · password: geçici parolayla da çalışır · login: giriş yeter ·
- * self: kişi kendi adına · manager: Yönetici kendi adına · view: kendisi, yöneticisi, İK · hr: yalnız İK
+ * self: kişi kendi adına · manager: Yönetici kendi adına · view: kendisi, yöneticisi, İK ·
+ * team: Yönetici kendi ekibi için, İK herkes için · hr: yalnız İK · accounts: yalnız İK, kurulumdan önce kapalı
  */
-export type Access = 'public' | 'password' | 'login' | 'self' | 'manager' | 'view' | 'hr';
+export type Access = 'public' | 'password' | 'login' | 'self' | 'manager' | 'view' | 'team' | 'hr' | 'accounts';
 
 export interface Identity {
   employee?: string;
@@ -38,7 +39,12 @@ export function authorize(
       if (!allowed) throw new UnauthorizedError(`Yetkisiz işlem: ${employee} kaydını göremezsiniz.`);
       return { ...given, employee };
     }
+    case 'team':
+      if (account.role === 'İK') return given;
+      if (account.role !== 'Yönetici') throw new UnauthorizedError('Yetkisiz işlem: bu komut Yönetici veya İK rolü ister.');
+      return { ...given, manager: own(account, given.manager) };
     case 'hr':
+    case 'accounts':
       if (account.role !== 'İK') throw new UnauthorizedError('Yetkisiz işlem: bu komut İK rolü ister.');
       return given;
   }
