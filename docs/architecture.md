@@ -31,5 +31,5 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
   komutlar girişsiz çalışır; bozuksa hiçbir veri komutu çalışmaz. Oturum anahtarı kullanıcının ev klasöründedir, hesap dosyası
   yalnız özetini tutar.
 - **Erişim:** Her komut tanımı bir erişim kuralı taşır; komut çalışmadan önce denetlenir, `LeaveService` denetimleri de sürer.
-- **Bilinen sınırlar:** Dosyalara yazabilen biri girişi aşabilir. Çalışan, tatil, rapor ve yedek komutları role göre
-  kısıtlanmamıştır (0013). Aynı anda çalışan iki komuttan son yazan kazanır.
+- **Bilinen sınırlar:** Dosyalara yazabilen biri girişi aşabilir. İK, sıfırladığı ya da yeni açtığı bir Yönetici
+  hesabıyla izin onaylayabilir; işlemi kimin yaptığı kaydedilmez. Aynı anda çalışan iki komuttan son yazan kazanır.

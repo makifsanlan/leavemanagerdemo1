@@ -48,7 +48,8 @@ const HELP = `leave — izin talebi yönetimi
   leave account remove --id <id>
   leave account password
 
-Kurulumdan (setup) sonra her komut giriş ister; --employee ve --manager yazılmazsa giriş yapan kişi geçerlidir.
+Kurulumdan (setup) sonra her komut giriş ister. İzin talebi ve bakiye komutlarında --employee ve --manager
+yazılmazsa giriş yapan kişi geçerlidir; raporlarda Yönetici kendi ekibini, İK herkesi görür.
 Parola gizli sorulur; betikler --password-stdin ile girdiden satır satır verebilir.
 Roller: ${ROLES.join(', ')}
 
@@ -110,7 +111,7 @@ const parseBalance = (text: string): number => (/^\d+$/.test(text) ? Number(text
 
 const COMMANDS: Record<string, Command> = {
   'employee add': {
-    access: 'login',
+    access: 'hr',
     required: ['id', 'name', 'email', 'balance', 'manager'],
     run: (service, v) => {
       const employee = service.registerEmployee({
@@ -124,12 +125,12 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'employee list': {
-    access: 'login',
+    access: 'hr',
     required: [],
     run: service => service.listEmployees().map(describeEmployee).join('\n') || 'Kayıtlı çalışan bulunamadı.'
   },
   'employee update': {
-    access: 'login',
+    access: 'hr',
     required: ['id'],
     optional: ['name', 'email', 'manager', 'balance', 'reason'],
     run: (service, v) => {
@@ -144,7 +145,7 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'employee history': {
-    access: 'login',
+    access: 'hr',
     required: ['id'],
     run: (service, v) => service.getBalanceHistory(v.id!)
       .map(c => `${c.changedAt} | ${c.previousBalance} → ${c.newBalance} gün | ${c.reason}`)
@@ -199,7 +200,7 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'holiday add': {
-    access: 'login',
+    access: 'hr',
     required: ['date', 'name'],
     run: (service, v) => `Tatil eklendi.\n${describeHoliday(service.addHoliday(v.date!, v.name!))}`
   },
@@ -209,12 +210,12 @@ const COMMANDS: Record<string, Command> = {
     run: (service, v) => service.listHolidays(v.year!).map(describeHoliday).join('\n')
   },
   'holiday remove': {
-    access: 'login',
+    access: 'hr',
     required: ['date'],
     run: (service, v) => `Tatil silindi.\n${describeHoliday(service.removeHoliday(v.date!))}`
   },
   'report absences': {
-    access: 'login',
+    access: 'team',
     required: ['start', 'end'],
     optional: ['manager'],
     run: (service, v) => {
@@ -227,7 +228,7 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'report balances': {
-    access: 'login',
+    access: 'team',
     required: [],
     optional: ['manager'],
     run: (service, v) => service.listBalances(v.manager)
@@ -244,12 +245,12 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'backup list': {
-    access: 'login',
+    access: 'hr',
     required: [],
     run: (_service, _v, _id, backups) => backups.listBackups().map(describeBackup).join('\n') || 'Yedek bulunamadı.'
   },
   'backup restore': {
-    access: 'login',
+    access: 'hr',
     required: ['id'],
     run: (_service, v, _id, backups) => {
       const previous = backups.restoreBackup(v.id!);
@@ -283,7 +284,7 @@ const COMMANDS: Record<string, Command> = {
     run: (_service, _v, _id, _backups, { accounts }) => (accounts.logout() ? 'Çıkış yapıldı.' : 'Açık oturum yok.')
   },
   'account add': {
-    access: 'hr',
+    access: 'accounts',
     required: ['id', 'role'],
     asksPassword: true,
     run: async (service, v, _id, _backups, { accounts, ask, account }) => {
@@ -294,19 +295,19 @@ const COMMANDS: Record<string, Command> = {
     }
   },
   'account list': {
-    access: 'hr',
+    access: 'accounts',
     required: [],
     run: (_service, _v, _id, _backups, { accounts, account }) => accounts.listAccounts(account!).map(describeAccount).join('\n')
   },
   'account reset': {
-    access: 'hr',
+    access: 'accounts',
     required: ['id'],
     asksPassword: true,
     run: async (_service, v, _id, _backups, { accounts, ask, account }) =>
       `Parola sıfırlandı.\n${describeAccount(accounts.resetPassword(account!, v.id!, await askTwice(ask, 'Geçici parola')))}`
   },
   'account remove': {
-    access: 'hr',
+    access: 'accounts',
     required: ['id'],
     run: (_service, v, _id, _backups, { accounts, account }) => `Hesap silindi: ${accounts.removeAccount(account!, v.id!).id}`
   },
@@ -322,6 +323,16 @@ const COMMANDS: Record<string, Command> = {
   }
 };
 
+/** Yedeğin yanında hesap dosyası yoktur; veri dosyası gibi açılırsa giriş atlanır, sahte yedek bırakılabilirdi. */
+function assertNotBackup(dataFile: string): void {
+  const folder = realPath(path.dirname(path.resolve(dataFile)));
+  const suffix = '.backups';
+  // Windows klasör adında harf büyüklüğünü ayırmaz; henüz olmayan klasörün adı da yazıldığı gibi gelir.
+  if (folder.toLowerCase().endsWith(suffix) && new JsonAccountStore(folder.slice(0, -suffix.length)).load() !== undefined) {
+    throw new ValidationError('Yedek dosyası veri dosyası olarak açılamaz. İK geri yükleyebilir: leave backup restore --id <yedek>');
+  }
+}
+
 async function execute(argv: string[], dataFile: string, sessionFile: string): Promise<string> {
   const name = ['request', 'employee', 'holiday', 'report', 'backup', 'account'].includes(argv[0]) ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
@@ -331,6 +342,7 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
   const fromStdin = command.asksPassword === true && args.includes('--password-stdin');
   const { values: given, positionals } = parseOptions(fromStdin ? args.filter(a => a !== '--password-stdin') : args, command);
 
+  assertNotBackup(dataFile);
   const repository = new JsonLeaveRepository(dataFile);
   const service = new LeaveService(repository);
   const accounts = new AccountService(new JsonAccountStore(dataFile), new SessionFile(sessionFile), new ScryptHasher());
@@ -352,7 +364,7 @@ async function execute(argv: string[], dataFile: string, sessionFile: string): P
 /** Giriş yapan kişiyi bulur ve yetkisini denetler; kurulum yapılmadıysa veri komutları girişsiz çalışır. */
 function identify(access: Access, given: Values, accounts: AccountService, service: LeaveService): { account?: Account; values: Values } {
   if (access === 'public') return { values: given };
-  if (access !== 'hr' && access !== 'password' && !accounts.isSetUp()) return { values: given };
+  if (access !== 'accounts' && access !== 'password' && !accounts.isSetUp()) return { values: given };
   const account = accounts.currentAccount();
   const identity = authorize(account, access, given, id => service.getEmployee(id)?.managerId);
   return { account, values: { ...given, ...identity } };

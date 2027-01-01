@@ -132,6 +132,21 @@ node cli/dist/leave.cjs logout
 - Parola gizli sorulur. Terminal algılanmazsa (bazı Git Bash pencereleri) PowerShell kullanın; betikler `--password-stdin` ile
   parolaları satır satır, UTF-8 olarak girdiden verebilir.
 - **Koruma sınırı:** hesaplar `<veri dosyası>.accounts.json` dosyasındadır, yedeklenmez. Bu dosyalara yazabilen biri veriyi elle
-  değiştirebilir, hesap dosyasını silerek ya da veri dosyasına sabit bağlantı (hard link) açarak girişi aşabilir. Giriş, yalnız komut üzerinden başkası adına işlemi önler.
-- **Henüz kısıtlanmadı (spec 0013):** giriş yapan herkes çalışan, bakiye, tatil ve yedek komutlarını çalıştırabilir; bir
-  Yönetici, çalışanı kendine bağlayıp iznini onaylayabilir.
+  değiştirebilir, hesap dosyasını silerek ya da veri dosyasına sabit bağlantı (hard link) açarak girişi aşabilir. Dosyaları okuyabilen biri de
+  veriyi ya da bir yedeği başka klasöre kopyalayıp girişsiz açabilir. Giriş, yalnız asıl veri üzerinde başkası adına
+  işlemi önler; dosyaları korumak için klasörün işletim sistemi izinlerini kısıtlayın.
+- **Kurulumdan sonra** diğer komutları kim çalıştırabilir:
+
+  | Komut | Çalışan | Yönetici | İK |
+  |---|---|---|---|
+  | `employee add`, `update`, `list`, `history` | — | — | evet |
+  | `report absences`, `report balances` | — | kendi ekibi | herkes |
+  | `holiday list` | evet | evet | evet |
+  | `holiday add`, `holiday remove` | — | — | evet |
+  | `backup list`, `backup restore` | — | — | evet |
+
+- **Kalan sınır:** İK, hesapları ve çalışanları yönettiği için bir iznin onaylanmasını kendisi sağlayabilir. Bir Yönetici
+  hesabını sıfırlayıp onun adına giriş yapabilir; yönetici bunu parolasının çalışmamasından fark eder. Ya da yeni bir
+  Yönetici hesabı açıp çalışanı ona bağlayabilir ve sonra geri alabilir; bunu kimse fark etmez, çünkü işlemi kimin yaptığı
+  kaydedilmez. İK kendi bakiyesini de değiştirebilir, bu
+  değişiklik nedeniyle birlikte `employee history` çıktısında görünür.

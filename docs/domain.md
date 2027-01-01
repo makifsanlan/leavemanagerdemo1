@@ -50,9 +50,11 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 
 ## Hesap Kuralları
 - Her hesabın tek rolü vardır: Çalışan, Yönetici veya İK. İlk İK hesabını kurulum açar, diğerlerini İK yönetir; son İK hesabı silinemez.
-- Kurulumdan sonra kişi yalnız kendi adına işlem yapar. Karar vermek Yönetici rolü ister; İK, yönetici yerine karar veremez.
+- Kurulumdan sonra kişi yalnız kendi adına işlem yapar. Karar vermek Yönetici rolü ister; İK, kendi hesabıyla yönetici yerine karar veremez (kalan sınır: `docs/architecture.md`).
 - Bakiye ve talep geçmişini kişinin kendisi, güncel yöneticisi ve İK görür.
 - İK'nın verdiği parola geçicidir; sahibi değiştirmeden başka işlem yapamaz.
+- Çalışan kayıtlarını, bakiye düzeltmeyi, tatil değişikliğini ve yedekleri yalnız İK yönetir; tatil listesi herkese açıktır.
+- Raporda İK herkesi, Yönetici yalnız güncel ekibini görür; Çalışan rolü rapor göremez.
 
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
