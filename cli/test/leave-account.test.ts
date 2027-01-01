@@ -224,12 +224,16 @@ test('AC-2: two setups at the same time open one account', () => {
 });
 
 test('AC-6: changing the password needs the old one, a different new one, and closes the session', () => {
-  const { service, accounts, hr } = office();
+  const { service, sessions, accounts, hr } = office();
   const before = accounts.load();
   assert.throws(() => service.changePassword(hr, 'yanlis-parola', 'yeni-parola'), /Eski parola yanlış/);
   assert.throws(() => service.changePassword(hr, PASSWORD, PASSWORD), /aynı olamaz/);
   assert.deepEqual(accounts.load(), before);
+  const token = sessions.token;
   service.changePassword(hr, PASSWORD, 'yeni-parola');
+  assert.throws(() => service.currentAccount(), /Oturum açık değil/);
+  // Anahtarın kopyası da parola değişince geçmez.
+  sessions.token = token;
   assert.throws(() => service.currentAccount(), /Oturum açık değil/);
   assert.throws(() => service.login('hr-1', PASSWORD), /Giriş başarısız/);
   assert.equal(service.login('hr-1', 'yeni-parola').id, 'hr-1');
