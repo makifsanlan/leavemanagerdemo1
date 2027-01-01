@@ -1,6 +1,6 @@
 # Spec 0014 — islem-kaydi
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done
