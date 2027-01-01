@@ -8,7 +8,10 @@ import {
 } from '../domain/account.ts';
 import type { Account, Role } from '../domain/account.ts';
 import { InvalidStateError, NotFoundError, UnauthorizedError, ValidationError } from '../domain/leave.ts';
+import type { AuditAction } from '../domain/audit.ts';
 import type { AccountStore, PasswordHasher, SessionStore } from './account-stores.ts';
+import { unrecorded } from './audit-recorder.ts';
+import type { Recorder } from './audit-recorder.ts';
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -17,12 +20,25 @@ export class AccountService {
   private readonly sessions: SessionStore;
   private readonly hasher: PasswordHasher;
   private readonly now: () => number;
+  private readonly recorderFor: (actor: string) => Recorder;
 
-  constructor(accounts: AccountStore, sessions: SessionStore, hasher: PasswordHasher, now: () => number = Date.now) {
+  constructor(
+    accounts: AccountStore,
+    sessions: SessionStore,
+    hasher: PasswordHasher,
+    now: () => number = Date.now,
+    recorderFor: (actor: string) => Recorder = () => unrecorded
+  ) {
     this.accounts = accounts;
     this.sessions = sessions;
     this.hasher = hasher;
     this.now = now;
+    this.recorderFor = recorderFor;
+  }
+
+  /** Giriş ve çıkış dışındaki her hesap değişikliği işlem kaydıyla birlikte yazılır. */
+  private save(accounts: Account[], actor: string, action: AuditAction, subject: string): void {
+    this.recorderFor(actor)({ action, subject }, () => this.accounts.save(accounts));
   }
 
   public isSetUp(): boolean {
@@ -38,7 +54,7 @@ export class AccountService {
     this.assertNotSetUp();
     const account = this.createAccount(id, 'İK', password, false);
     this.assertNotSetUp(); // Özet hesaplanırken başka bir kurulum bitmiş olabilir.
-    this.accounts.save([account]);
+    this.save([account], id, 'kurulum yapıldı', id);
     return account;
   }
 
@@ -55,8 +71,9 @@ export class AccountService {
     const token = randomBytes(32).toString('hex');
     const session = { tokenHash: hashToken(token), expiresAt: this.now() + SESSION_MS };
     account.session = session;
-    this.accounts.save(accounts);
+    // Oturum dosyası yazılamazsa hesaptaki açık oturum kapanmasın.
     this.sessions.save(token);
+    this.accounts.save(accounts);
     return { ...account, session };
   }
 
@@ -90,7 +107,7 @@ export class AccountService {
     const accounts = this.loadAccounts();
     if (accounts.some(a => a.id === id)) throw new ValidationError(`Bu hesap zaten var: ${id}`);
     if (role === 'Çalışan' && !isEmployee) throw new NotFoundError(`Çalışan bulunamadı: ${id}`);
-    this.accounts.save([...accounts, account]);
+    this.save([...accounts, account], actor.id, 'hesap açıldı', id);
     return account;
   }
 
@@ -108,7 +125,7 @@ export class AccountService {
     account.passwordHash = passwordHash;
     account.temporary = true;
     delete account.session;
-    this.accounts.save(accounts);
+    this.save(accounts, actor.id, 'parola sıfırlandı', id);
     return account;
   }
 
@@ -118,7 +135,7 @@ export class AccountService {
     const account = findAccount(accounts, id);
     const remaining = accounts.filter(a => a !== account);
     if (!remaining.some(a => a.role === 'İK')) throw new InvalidStateError(`Son İK hesabı silinemez: ${id}`);
-    this.accounts.save(remaining);
+    this.save(remaining, actor.id, 'hesap silindi', id);
     return account;
   }
 
@@ -136,7 +153,7 @@ export class AccountService {
     account.passwordHash = passwordHash;
     account.temporary = false;
     delete account.session;
-    this.accounts.save(accounts);
+    this.save(accounts, actor.id, 'parola değiştirildi', actor.id);
     this.sessions.clear();
   }
 

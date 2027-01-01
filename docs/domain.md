@@ -56,6 +56,11 @@ Temel İK izin yönetim süreçlerini (talep, onay, bakiye takibi) dijitalleşti
 - Çalışan kayıtlarını, bakiye düzeltmeyi, tatil değişikliğini ve yedekleri yalnız İK yönetir; tatil listesi herkese açıktır.
 - Raporda İK herkesi, Yönetici yalnız güncel ekibini görür; Çalışan rolü rapor göremez.
 
+## İşlem Kaydı Kuralları
+- Kurulumdan sonra veriyi veya hesapları değiştiren her işlem kaydedilir; kaydı yazılamayan işlem yapılmaz.
+- Kayıt silinmez, değiştirilmez ve yedekten dönünce geri gitmez; parola ve neden içermez.
+- İK hepsini, Yönetici kendini ve ekibini, Çalışan kendini ilgilendirenleri görür; tatil ve yedekten dönüş herkese açıktır.
+
 ## Hassas Alanlar
 - **Bakiye Hesaplama:** İzin bakiyelerinin doğru hesaplanması ve negatif bakiyeye düşülmemesi kritiktir.
 - **Yetkilendirme:** Sadece yöneticiler başkalarının taleplerini onaylayabilir. Bekleyen talebi yalnız sahibi, onaylanmış izni yalnız yöneticisi iptal edebilir.

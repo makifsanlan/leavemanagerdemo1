@@ -17,3 +17,6 @@
 ## Parola ve Oturum
 - Parola komut satırından alınmaz, ekrana, çıktıya veya hata mesajına yazılmaz; yalnız tuzlu `scrypt` özeti saklanır.
 - Oturum anahtarının dosyada yalnız özeti tutulur; oturum 8 saatte biter.
+
+## İşlem Kaydı
+- Veri veya hesap yazan yeni kod, işlem kaydını atlamaz (`cli/src/application/audit-recorder.ts`); kayda parola, özet veya neden yazılmaz.

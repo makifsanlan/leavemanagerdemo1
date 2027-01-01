@@ -31,5 +31,8 @@ Bu proje **Basitleştirilmiş Temiz Mimari (Clean Architecture)** prensiplerini 
   komutlar girişsiz çalışır; bozuksa hiçbir veri komutu çalışmaz. Oturum anahtarı kullanıcının ev klasöründedir, hesap dosyası
   yalnız özetini tutar.
 - **Erişim:** Her komut tanımı bir erişim kuralı taşır; komut çalışmadan önce denetlenir, `LeaveService` denetimleri de sürer.
+- **İşlem kaydı:** Servisler her değişikliği `audit-recorder.ts` üzerinden yazar: önce `<veri dosyası>.audit.jsonl` dosyasına satır
+  eklenir, sonra değişiklik yapılır, hata olursa satır geri alınır. Ani kapanmada yapılmamış bir işlemin kaydı kalabilir,
+  kayıtsız değişiklik kalmaz. Hesap dosyası, işlem kaydı ve yedekler veri dosyası olarak açılamaz.
 - **Bilinen sınırlar:** Dosyalara yazabilen biri girişi aşabilir. İK, sıfırladığı ya da yeni açtığı bir Yönetici
-  hesabıyla izin onaylayabilir; işlemi kimin yaptığı kaydedilmez. Aynı anda çalışan iki komuttan son yazan kazanır.
+  hesabıyla izin onaylayabilir; engellenmez, işlem kaydında görünür. Aynı anda çalışan iki komuttan son yazan kazanır.
