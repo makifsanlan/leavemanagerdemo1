@@ -52,6 +52,13 @@ const HOLIDAY_CHANGES = [
 ];
 const BACKUP_COMMANDS = [['backup', 'list'], ['backup', 'restore', '--id', BACKUP]];
 
+const ACCOUNT_COMMANDS = [
+  ['account', 'list'],
+  ['account', 'add', '--id', 'mgr-9', '--role', 'Yönetici', '--password-stdin'],
+  ['account', 'reset', '--id', 'mgr-9', '--password-stdin'],
+  ['account', 'remove', '--id', 'mgr-9']
+];
+
 // Bu testler parola girmez; yalnız biçimi geçerli bir özet, hazırlığı hızlandırır.
 const HASHER: PasswordHasher = { hash: () => `scrypt$131072$8$1$${'0'.repeat(32)}$${'0'.repeat(64)}`, verify: () => true };
 
@@ -120,9 +127,10 @@ describe('leave roles', { concurrency: 3 }, () => {
     await Promise.all(reads.map(args => ok(guest(args))));
     for (const args of [...EMPLOYEE_COMMANDS.slice(2), ...HOLIDAY_CHANGES, BACKUP_COMMANDS[1]]) await ok(guest(args));
     assert.equal(existsSync(`${file}.accounts.json`), false);
-    const account = await guest(['account', 'list']);
-    assert.equal(account.code, 1);
-    assert.match(account.err, /Önce kurulum yapın/);
+    for (const r of await Promise.all(ACCOUNT_COMMANDS.map(args => guest(args)))) {
+      assert.equal(r.code, 1);
+      assert.match(r.err, /Önce kurulum yapın/);
+    }
   });
 
   test('AC-2: only HR sees and changes employee records', async t => {
