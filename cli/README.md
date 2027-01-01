@@ -133,5 +133,16 @@ node cli/dist/leave.cjs logout
   parolaları satır satır, UTF-8 olarak girdiden verebilir.
 - **Koruma sınırı:** hesaplar `<veri dosyası>.accounts.json` dosyasındadır, yedeklenmez. Bu dosyalara yazabilen biri veriyi elle
   değiştirebilir, hesap dosyasını silerek ya da veri dosyasına sabit bağlantı (hard link) açarak girişi aşabilir. Giriş, yalnız komut üzerinden başkası adına işlemi önler.
-- **Henüz kısıtlanmadı (spec 0013):** giriş yapan herkes çalışan, bakiye, tatil ve yedek komutlarını çalıştırabilir; bir
-  Yönetici, çalışanı kendine bağlayıp iznini onaylayabilir.
+- **Kurulumdan sonra** diğer komutları kim çalıştırabilir:
+
+  | Komut | Çalışan | Yönetici | İK |
+  |---|---|---|---|
+  | `employee add`, `update`, `list`, `history` | — | — | evet |
+  | `report absences`, `report balances` | — | kendi ekibi | herkes |
+  | `holiday list` | evet | evet | evet |
+  | `holiday add`, `holiday remove` | — | — | evet |
+  | `backup list`, `backup restore` | — | — | evet |
+
+- **Kalan sınır:** İK, bir Yönetici hesabını sıfırlayıp onun adına giriş yapabilir ve izin onaylayabilir. Yönetici bunu
+  parolasının çalışmamasından fark eder; işlemi kimin yaptığı kaydedilmez. İK kendi bakiyesini de değiştirebilir, bu
+  değişiklik nedeniyle birlikte `employee history` çıktısında görünür.
