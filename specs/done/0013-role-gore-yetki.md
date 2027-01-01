@@ -1,6 +1,6 @@
 # Spec 0013 — role-gore-yetki
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
