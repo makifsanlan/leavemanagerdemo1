@@ -327,7 +327,8 @@ const COMMANDS: Record<string, Command> = {
 function assertNotBackup(dataFile: string): void {
   const folder = realPath(path.dirname(path.resolve(dataFile)));
   const suffix = '.backups';
-  if (folder.endsWith(suffix) && new JsonAccountStore(folder.slice(0, -suffix.length)).load() !== undefined) {
+  // Windows klasör adında harf büyüklüğünü ayırmaz; henüz olmayan klasörün adı da yazıldığı gibi gelir.
+  if (folder.toLowerCase().endsWith(suffix) && new JsonAccountStore(folder.slice(0, -suffix.length)).load() !== undefined) {
     throw new ValidationError('Yedek dosyası veri dosyası olarak açılamaz. İK geri yükleyebilir: leave backup restore --id <yedek>');
   }
 }

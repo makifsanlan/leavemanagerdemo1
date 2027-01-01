@@ -205,6 +205,18 @@ describe('leave roles', { concurrency: 3 }, () => {
     }
   });
 
+  test('AC-8: before the first backup, another letter case of its folder is refused too', async t => {
+    const { dir, file, backups, as } = workspace(t);
+    rmSync(backups, { recursive: true });
+    const before = readdirSync(dir).sort();
+    for (const suffix of ['.backups', '.BACKUPS', '.Backups']) {
+      const r = await as('guest', path.join(`${file}${suffix}`, '20990101T000000000Z.json'))(EMPLOYEE_COMMANDS[3]);
+      assert.equal(r.code, 1, r.out);
+      assert.match(r.err, /Yedek dosyası veri dosyası olarak açılamaz/);
+    }
+    assert.deepEqual(readdirSync(dir).sort(), before);
+  });
+
   test('AC-1: without setup a backup still opens as a data file', async t => {
     const { backups, as, ok } = workspace(t, { setUp: false });
     assert.match(await ok(as('guest', path.join(backups, `${BACKUP}.json`))(['employee', 'list'])), /emp-1/);
