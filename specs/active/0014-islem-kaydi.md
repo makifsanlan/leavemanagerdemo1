@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
-- Self-critique: pending (spec onayı)
+- Self-critique: done
 - Sensitive area: Yetkilendirme, Bakiye Hesaplama (`docs/domain.md`)
 
 ## Intent
