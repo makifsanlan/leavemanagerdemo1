@@ -42,7 +42,8 @@ yetkili rolün yapmasını istiyor. Bu iş kalan komutları role göre kısıtla
 ## Constraints & out of scope
 - İK kendi bakiyesini değiştirebilir; değişiklik nedeniyle birlikte bakiye geçmişine yazılır.
 - **Kalan sınır:** İK hesapları yönettiği için bir Yönetici hesabını sıfırlayıp onun adına giriş yapabilir ve izin onaylayabilir.
-  Yönetici bunu parolasının çalışmamasından fark eder; işlemi yapanın kaydı tutulmaz (README'de yazılır).
+  Yönetici bunu parolasının çalışmamasından fark eder. İK ayrıca yeni bir Yönetici hesabı açıp çalışanı ona bağlayabilir, izni
+  onaylayıp değişiklikleri geri alabilir; bunu kimse fark etmez. İşlemi yapanın kaydı tutulmaz (README'de yazılır).
 - 0012'deki koruma sınırı sürer: dosyalara yazabilen biri girişi aşabilir.
 - İzin talebi, bakiye görüntüleme ve hesap komutlarının kuralları değişmez. Veri ve hesap dosyalarının biçimi değişmez.
 - Kapsam dışı: yeni roller, bir kişiye birden çok rol, işlem kaydı, rapora yeni alan.
